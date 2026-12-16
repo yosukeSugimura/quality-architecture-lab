@@ -14,6 +14,21 @@ const docker = async (...args: string[]) => {
 };
 const pause = (ms: number) => new Promise(resolve => setTimeout(resolve,ms));
 
+export function validateBinding(binding: string): number {
+  const match = /^127\.0\.0\.1:(\d+)$/.exec(binding);
+  if (!match || match[0] !== binding || Number(match[1]) < 1 || Number(match[1]) > 65535)
+    throw new Error("unexpected DB binding");
+  return Number(match[1]);
+}
+
+export function validateIdentity(rows: readonly Record<string, unknown>[], owner: string): void {
+  const row = rows[0];
+  if (rows.length !== 1 || row.db !== db || row.role !== role || row.owner !== owner ||
+      row.super !== false || row.createdb !== false || row.createrole !== false ||
+      row.replication !== false || row.bypass !== false)
+    throw new Error("database identity mismatch");
+}
+
 export async function startDatabase(signal?: AbortSignal) {
   const owner = randomUUID();
   const name = "quality-lab-" + owner;
@@ -47,8 +62,7 @@ export async function startDatabase(signal?: AbortSignal) {
     signal?.throwIfAborted();
     if (!/^[a-f0-9]{64}$/.test(container)) throw new Error("invalid container identity");
     const binding = await docker("port",container,"5432/tcp");
-    const match = /^127\.0\.0\.1:(\d+)$/.exec(binding);
-    if (!match || Number(match[1]) < 1 || Number(match[1]) > 65535) throw new Error("unexpected DB binding");
+    const port = validateBinding(binding);
     const identity = await docker("inspect","--format","{{.Id}} {{index .Config.Labels \"quality.lab.owner\"}}",name);
     if (identity !== container+" "+owner) throw new Error("container identity mismatch");
     let ready = false;
@@ -70,14 +84,11 @@ export async function startDatabase(signal?: AbortSignal) {
     await docker("exec",container,"psql","-X","-v","ON_ERROR_STOP=1","-U","postgres","-d",db,"-c",bootstrap);
     signal?.throwIfAborted();
     // No connectionString, no arbitrary host, no implicit SSL or credentials.
-    pool = new pg.Pool({host:"127.0.0.1",port:Number(match[1]),database:db,user:role,password,
+    pool = new pg.Pool({host:"127.0.0.1",port,database:db,user:role,password,
       ssl:false,connectionTimeoutMillis:3000,query_timeout:10000,max:1});
     pool.on("error",()=>console.error("idle lab database connection failed"));
     const result = await pool.query("SELECT current_database() AS db,current_user AS role, r.rolsuper AS super, r.rolcreatedb AS createdb, r.rolcreaterole AS createrole, r.rolreplication AS replication, r.rolbypassrls AS bypass, i.owner FROM pg_roles r CROSS JOIN lab.identity i WHERE r.rolname=current_user");
-    const row = result.rows[0];
-    if (result.rows.length !== 1 || row.db!==db || row.role!==role || row.owner!==owner ||
-        row.super!==false || row.createdb!==false || row.createrole!==false || row.replication!==false || row.bypass!==false)
-      throw new Error("database identity mismatch");
+    validateIdentity(result.rows, owner);
     signal?.throwIfAborted();
     await pool.query("CREATE TABLE lab.memberships (tenant_id text NOT NULL,user_id text NOT NULL,role text NOT NULL CHECK(role IN ('viewer','editor')),PRIMARY KEY(tenant_id,user_id));"+
       "CREATE TABLE lab.resources (tenant_id text NOT NULL,resource_id text NOT NULL,name text NOT NULL,PRIMARY KEY(tenant_id,resource_id));"+
