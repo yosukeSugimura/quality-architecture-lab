@@ -1,6 +1,6 @@
 # Product Contract
 
-Status: Proposed / v0.2 — Phase 1 review revised
+Status: Reviewed / v0.3 — Phase 1 technical baseline; owner acceptance pending
 
 ## Scope
 
@@ -18,7 +18,7 @@ Status: Proposed / v0.2 — Phase 1 review revised
 ## API contract
 
 - `GET /tenants/:tenantId/resources/:resourceId`
-- `PATCH /tenants/:tenantId/resources/:resourceId`（Content-Type: application/json。JSON object に name のみ必須。string を ECMAScript trim で正規化し、Unicodeコードポイントで1〜100文字。NULおよび孤立サロゲートは拒否。null・配列・未知フィールドも拒否。）
+- `PATCH /tenants/:tenantId/resources/:resourceId`（Content-Type: application/json。JSON object に name のみ必須（重複キーはパーサの最終値を採用し、その結果を検証する）。string を ECMAScript trim で正規化し、Unicodeコードポイントで1〜100文字。NULおよび孤立サロゲートは拒否。null・配列・未知フィールドも拒否。）
 - tenantId / resourceId はURLデコード後、ASCII英数字・ハイフン・アンダースコアの1〜64文字。形式不正は400。大小文字は区別する。
 - 成功は200、JSON `{ "id": "resourceId", "name": "normalized name" }`（id/nameのみ）。エラーはJSON `{ "code": "..." }` のみ。フレームワークの構文エラーも同形式に変換する。未対応メソッド・パスの挙動は本Contractの対象外。
 
@@ -30,7 +30,7 @@ Status: Proposed / v0.2 — Phase 1 review revised
 | C-04 | viewer が所属組織の既存リソースをPATCH、または未知roleで既存リソースを操作 | 403 `FORBIDDEN`。変更なし |
 | C-05 | editor が所属組織の既存リソースをGET/PATCH | 200。GET/PATCHともid/nameのみ。PATCHは正規化済みnameを永続化し返す |
 | C-06 | PATCH許可後、bodyが不正、または認証後にID形式が不正 | 400 `INVALID_INPUT`。変更なし |
-| C-07 | リソースの読み書き | tenantId と resourceId の両方で限定。GETは対象の値のみ返す。PATCH成功は指定した1行だけ更新し、拒否・不在では全行不変。他組織の同一IDにも到達しない |
+| C-07 | リソースの読み書き | tenantId と resourceId の両方で限定。GETは対象の値のみ返す。PATCH成功は指定した1行だけ更新し、拒否・不在では全行不変。他組織の同一IDを対象として読み出さず、更新しない（物理的なDBの走査方法は契約外） |
 | C-08 | DB失敗、または認証ポート unavailable | 500 `INTERNAL_ERROR`。内部情報を返さない。commit前の失敗はrollback。commit結果不明時は500 `UPDATE_OUTCOME_UNKNOWN`（応答可能な場合）。更新の有無は断定せず、自動再試行しない |
 | C-09 | UI（後続Phaseで必要性を判断） | API成功時のみ更新成功を表示、拒否・異常時は成功を表示しない |
 

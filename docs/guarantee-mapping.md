@@ -5,15 +5,31 @@ Status: Planned — 現時点の既存保証はなし。全行未実装。以下
 | Guarantee ID | Risk | Contract | Primary layer / boundary | Evidence |
 | --- | --- | --- | --- | --- |
 | S-01 | R-02 | C-03,C-04,C-05 | Static: role/actionの型と、実装で網羅性を表現した箇所をtypecheck。実行時の保証ではない | typecheck exit |
-| U-01 | R-02 | C-03,C-04,C-05 | Unit: viewer/editor × read/update と未知roleの拒否 | unit report |
-| I-01 | R-01,R-06 | C-01,C-08 | HTTP Integration: 認証ポートのunauthenticated→401、unavailable→500、DB呼び出しなし。認証済みviewer等の主体・roleを任意body/query/headerで上書きできないこと（拒否または無視） | status/body, repository呼び出し観測 |
-| I-02 | R-03,R-06 | C-02,C-07 | HTTP + real DB: 同一resourceIdかつ異なるnameのA/B fixtureでGETの対象値を確認。所属なし・対象不在（他組織にのみ存在）のGET/PATCHが同一404 body、全対象行不変 | status/body, DB before/after |
-| I-03 | R-02,R-03,R-04 | C-03,C-04,C-05,C-07 | HTTP + real DB: viewer/editorの許可参照、editor更新は対象1行のみ変更、同一IDの別組織行は不変。viewer拒否は全対象行不変。応答のid/nameと永続化を確認 | status/body, 独立SQLによる全fixture行のbefore/after |
-| I-04 | R-04 | C-06,C-07 | HTTP + real DB: ID形式・bodyの型/欠落/未知field/正規化後長さ/NUL・孤立サロゲート・JSON構文・Content-Typeを代表値と境界値で検証。400 codeと全対象行不変、許可された正常値の正規化はI-03 | status/body, DB readback |
+| U-01 | R-02 | C-03,C-04,C-05 | Unit: viewer/editor × read/update、未知roleおよび未知actionのdefault deny | unit report |
+| I-01 | R-01,R-02,R-04,R-06 | C-01,C-04,C-08 | HTTP Integration: 認証ポートのunauthenticated→401、unavailable→500、DB呼び出しなし。認証済みviewer等の主体・roleを任意body/query/headerで上書きできないこと（拒否または無視）。viewerの偽装更新は成功せず書き込みなし | status/body, repository呼び出し観測 |
+| I-02 | R-03,R-04,R-06 | C-02,C-03,C-05,C-07 | HTTP + real DB: 同一resourceIdかつ異なるnameのA/B fixtureでviewer/editorのGETの対象値を確認。所属なし・対象不在（他組織にのみ存在）のGET/PATCHが同一404 body、全対象行不変 | status/body, DB before/after |
+| I-03 | R-02,R-03,R-04 | C-03,C-04,C-05,C-07 | HTTP + real DB: viewer/editorの許可参照、editor更新は対象1行のみ変更、同一IDの別組織行は不変。viewer拒否は全対象行不変。未知roleがDB制約により永続化不能なら制約を確認し、portから未知roleが渡るケースはHTTP境界で403・更新なしを検証する。応答のid/nameと永続化を確認 | status/body, 独立SQLによる全fixture行のbefore/after |
+| I-04 | R-04 | C-06,C-07 | HTTP + real DB: ID形式・bodyの型/欠落/未知field/正規化後長さ/NUL・孤立サロゲート・JSON構文・Content-Type・重複キーの最終値を代表値と境界値で検証。400 codeと全対象行不変、許可された正常値の正規化はI-03 | status/body, DB readback |
 | I-05 | R-03,R-05,R-06 | C-02,C-08 | Integration: 実DBで制御されたcommit前失敗とrollback、500固定code、内部情報非開示。commit結果不明はportで確定失敗と区別した結果を注入し、500 UPDATE_OUTCOME_UNKNOWN・成功応答なし・自動再試行なしを検証（実DBでの結果不明再現・結果確定は対象外）。更新0件→404も確認 | status/body, DB state, 呼び出し回数 |
 | U-02 | R-07 | G-01 | Unit: gate判定の欠落・重複・想定外・失敗・不正・skip | unit report |
-| I-06 | R-07,R-08 | G-01,G-02,G-03 | Tooling integration: synthetic report、必須Test Case ID欠落、runner/job失敗、skip、artifact欠落・破損、run/commit/attempt不一致を用いた収集・判定・診断（実際のworkflow cancel/required checkはPhase 4で確認） | process exit, summary |
+| I-06 | R-07,R-08 | G-01,G-02,G-03 | Tooling integration: synthetic report、必須Test Case ID欠落、runner/job失敗、skip、artifact欠落・破損、run/commit/attempt不一致を用いた収集・判定・診断、合成の秘密値がsummary/artifactに含まれないこと（実際のworkflow cancel/required checkはPhase 4で確認） | process exit, summary |
 | E-01 | R-09 | C-09 | Browser E2E: UI導入かつ独自の画面契約がある場合のみ | trace on failure |
+
+## Risk × Contract coverage
+
+RiskとContractの組ごとに、対応するGuarantee IDを以下に明記する。行に複数IDがあっても直積すべてを保証する意味ではない。主表は保証の内容、この表はRisk表に定義された組の照合用であり、変更時は両者を確認する。
+
+| Risk | Contract → Guarantee ID |
+| --- | --- |
+| R-01 | C-01→I-01; C-08→I-01 |
+| R-02 | C-03→U-01/I-03; C-04→U-01/I-01/I-03; C-05→U-01/I-03 |
+| R-03 | C-02→I-02/I-05; C-03→I-02/I-03; C-05→I-02/I-03; C-07→I-02/I-03 |
+| R-04 | C-04→I-01/I-03; C-06→I-04; C-07→I-02/I-03/I-04 |
+| R-05 | C-02→I-05; C-08→I-05 |
+| R-06 | C-01→I-01; C-02→I-02/I-05; C-08→I-01/I-05 |
+| R-07 | G-01→U-02/I-06; G-02→I-06 |
+| R-08 | G-03→I-06 |
+| R-09 | C-09→E-01 (Conditional) |
 
 ## Why these layers
 

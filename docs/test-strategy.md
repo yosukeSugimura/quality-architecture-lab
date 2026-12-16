@@ -1,6 +1,6 @@
 # Test strategy
 
-Status: Proposed
+Status: Reviewed / owner acceptance pending
 
 ## Layer selection
 

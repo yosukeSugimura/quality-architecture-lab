@@ -1,6 +1,6 @@
 # ADR 0003 — 検証経路を状態変更のある運用から分離する
 
-Status: Proposed
+Status: Reviewed / owner acceptance pending
 
 ## Context
 テスト目的でも、workflowやスクリプトがDeploy、Migration、共有環境への書き込みを呼び出すと、品質保証活動自体が事故原因になる。

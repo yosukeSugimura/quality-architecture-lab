@@ -1,6 +1,6 @@
 # ADR 0002 — RiskとContractに対して最小のレイヤーを選ぶ
 
-Status: Proposed
+Status: Reviewed / owner acceptance pending
 
 ## Context
 E2Eは画面を含む接続の検証に有効だが、分岐の全網羅を担わせると保守・再実行・調査の負担が増える。
