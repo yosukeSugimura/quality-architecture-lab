@@ -1,6 +1,6 @@
 # Phase 3 M0 — Safety / Existing Coverage
 
-Status: implementation added / execution verification pending. Owner approved M0, 2026-12-16.
+Status: Run #4 passed / remaining failure-path implementation added, execution pending. Owner approved M0, 2026-12-16.
 
 ## Existing coverage inventory
 
@@ -30,8 +30,29 @@ No new product tests in M0; existing assertions remain unchanged except syntheti
 - Interactive listen/abort race: shutdown waits for pending listen settlement before closing and cleaning DB. No change to Product Contract.
 - Existing real-DB tests compare container and volume inventories before/after. M0-01 fake physical checkout checks same-client verification and denied caller SQL; M0-02 tests ambient config and ownership validator; M0-03 pre-abort and ambient refusal checks actual inventory. No external DB used.
 
+## Run #4 evidence
+
+- [Run #4](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49778754679), 2026-12-16 19:48 JST, commit `749de410b02fe6392ca2d897a84a2d9638c70bb2`, job `153356177391`.
+- All 12 reported steps success; Node 22.24.0, PostgreSQL server_version_num=160016, pinned digest matched, npm ci, npm audit 0 vulnerabilities, full typecheck success.
+- TAP: 6 tests, 6 pass, 0 fail/cancelled/skipped, 4792.951059 ms.
+- Existing three representative checks and M0-01/02/03 passed. Container/volume inventory comparisons succeeded. M0-01 is a fake checkout test, not an actual replacement connection proof.
+- Artifact 16988648742, ZIP SHA-256 `dc364516a22a75c94d2546020cd4b3e89f04026c52ea9a94fcb0131d8fa84257` (GitHub metadata only; archive not downloaded). Expires 2026-12-23.
+
+## Remaining failure-path implementation
+
+| Case | Boundary | Expected evidence (not yet run) |
+| --- | --- | --- |
+| existing real DB test extension | actual pool checkout | discard first physical client, new backend PID, guarded query returns same fixture |
+| M0-04 | actual removal authorization helper | mismatched label/ID never calls injected remover; matching identity invokes it once |
+| M0-05 | actual owned DB startup | controlled failure immediately after container creation; resource inventory unchanged |
+| M0-06 | actual owned DB startup | abort after admin bootstrap, before app connection/fixture; inventory unchanged |
+| M0-07 | actual owned DB startup | abort on verified physical client before fixture SQL; release client and inventory unchanged |
+| M0-08 | actual shared loopback listener lifecycle | stop during pending listen settles, closes listener, cleanup exactly once |
+
+The checkpoint seam accepts only stage names; no host/port/credentials/command replacement. The same verified client is used for fixture SQL, with cancellation checked immediately before it. The removal callback test is side-effect-free and uses the production authorization helper. No mismatched real container is created, relabeled or removed. The listener helper is shared with the interactive entrypoint; the test invokes the actual helper, not an OS signal to the interactive process. No credentials are printed.
+
 ## Review / pending
 
-Existing manual Phase 2 verification workflow runs the expanded file without workflow changes, main only, contents:read, no Deploy/secrets/shared DB. Re-run on this commit for full typecheck and runtime evidence; editing environment has no Docker proof. M0 not complete until verification.
+Existing manual Phase 2 verification workflow runs the expanded file without workflow changes, main only, contents:read, no Deploy/secrets/shared DB. Expected 11 top-level tests (6 existing + 5), with actual replacement assertion inside existing DB test. Run new commit for full typecheck and runtime evidence. M0 remains open until verification. No new product Guarantee claims.
 
-Remaining gaps: actual mid-bootstrap abort/failure injection, cleanup refusal at orchestration boundary (validator alone is not proof), actual replacement physical connection against owned DB, interactive entrypoint signal exercise, and Docker run timeout/create race. Do not claim these are verified. A malicious process controlling Docker/socket or arbitrary code is outside the lab threat model. Forced kill/daemon failure can leave resources; no broad cleanup. Subsequent M0 refinement should use controlled injection/owned DB only, not target an actual shared endpoint. M1/M2 not started.
+Limits: checkpoint injection is at deterministic stage boundaries, not an interrupted Docker command or network partition. Actual adversarial endpoint substitution, OS signal delivery to the interactive process, Docker run timeout/create race, forced kill and daemon failure are not demonstrated. The removal test establishes the shared authorization boundary, not Docker behavior on a foreign resource. Whole-daemon volume inventory is only meaningful on dedicated quiet runner; do not use on shared Docker. A malicious process controlling Docker/socket or arbitrary code is outside lab threat model. No broad cleanup. M1/M2 not started.

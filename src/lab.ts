@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { startDatabase } from "./infrastructure/lab-db.ts";
 import { repository } from "./infrastructure/postgres.ts";
 import { server } from "./infrastructure/http.ts";
+import { localListener } from "./infrastructure/listener.ts";
 
 if (!process.stdout.isTTY) throw new Error("interactive local demo only");
 const controller = new AbortController();
@@ -19,26 +20,10 @@ try {
     const userId = header?.startsWith("Bearer ") ? tokens.get(header.slice(7)) : undefined;
     return userId ? {kind:"authenticated",userId} : {kind:"unauthenticated"};
   });
-  let stopping: Promise<void> | undefined;
-  let listening: Promise<void> | undefined;
-  stop = () => stopping ??= (async()=>{
-    try {
-      await listening?.catch(()=>{});
-      if (app.listening) {
-        const closed = new Promise<void>((resolve,reject)=>app.close(e=>e?reject(e):resolve()));
-        app.closeAllConnections();
-        await closed;
-      }
-    } finally { await db.cleanup(); }
-  })();
+  const listener = localListener(app, db.cleanup);
+  stop = listener.stop;
   try {
-    controller.signal.throwIfAborted();
-    listening = new Promise<void>((resolve,reject)=>{
-      const failed = (e: Error) => reject(e);
-      app.once("error",failed);
-      app.listen(0,"127.0.0.1",()=>{app.off("error",failed);resolve();});
-    });
-    await listening;
+    await listener.start(controller.signal);
     controller.signal.throwIfAborted();
     const address = app.address();
     if (!address || typeof address === "string") throw new Error("invalid listener");

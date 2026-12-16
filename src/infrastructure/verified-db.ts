@@ -40,3 +40,9 @@ export function ownedContainer(identity: string, owner: string, expected?: strin
     throw new Error("container ownership mismatch");
   return id;
 }
+
+export async function removeOwnedContainer(identity: string, owner: string, expected: string | undefined,
+  remove: (id: string) => Promise<unknown>): Promise<void> {
+  const id = ownedContainer(identity, owner, expected);
+  await remove(id);
+}

@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
 import { once } from "node:events";
+import { createServer } from "node:http";
+import { localListener } from "../src/infrastructure/listener.ts";
 import { startDatabase, validateBinding, validateIdentity } from "../src/infrastructure/lab-db.ts";
-import { verifiedDatabase, rejectAmbientDatabaseConfig, ownedContainer } from "../src/infrastructure/verified-db.ts";
+import { verifiedDatabase, rejectAmbientDatabaseConfig, ownedContainer, removeOwnedContainer } from "../src/infrastructure/verified-db.ts";
 import { repository } from "../src/infrastructure/postgres.ts";
 import { server } from "../src/infrastructure/http.ts";
 
@@ -62,6 +64,16 @@ test("real database startup, HTTP boundaries, isolation and normal cleanup", asy
     const a = "/tenants/a/resources/same";
     const b = "/tenants/b/resources/same";
     const initial = await rows();
+    const first = await db.pool.connect();
+    let firstPid;
+    try { firstPid = (await first.query("SELECT pg_backend_pid() AS pid")).rows[0].pid; }
+    finally { first.release(true); }
+    const second = await db.pool.connect();
+    try {
+      assert.notEqual((await second.query("SELECT pg_backend_pid() AS pid")).rows[0].pid, firstPid);
+      assert.deepEqual((await second.query("SELECT tenant_id,resource_id,name FROM lab.resources ORDER BY tenant_id,resource_id")).rows, initial);
+    } finally { second.release(); }
+    console.log("M0 real physical replacement verified");
     assert.deepEqual(await request(a,"GET"), [401,{code:"UNAUTHENTICATED"}]);
     assert.deepEqual(await request(a,"GET","viewer"), [200,{id:"same",name:"Alpha"}]);
     assert.deepEqual(await request(b,"GET","other"), [200,{id:"same",name:"Beta"}]);
@@ -151,4 +163,76 @@ test("M0-03 pre-aborted start and ambient config do not create resources", async
     else process.env.PGOPTIONS = previous;
   }
   assert.deepEqual(inventory(),before);
+});
+
+// M0: production delete boundary with a fake remover; never issue Docker commands for mismatched ownership.
+test("M0-04 cleanup rejects mismatched ownership before removal", async () => {
+  const id = "a".repeat(64);
+  const removed = [];
+  const remove = async value => { removed.push(value); };
+  for (const identity of [id+" other", "b".repeat(64)+" owner", "invalid owner"]) {
+    await assert.rejects(removeOwnedContainer(identity,"owner",id,remove), /ownership/);
+  }
+  assert.deepEqual(removed,[]);
+  await removeOwnedContainer(id+" owner","owner",id,remove);
+  assert.deepEqual(removed,[id]);
+});
+
+test("M0-05 startup failure after owned container creation cleans resources", async () => {
+  const before = inventory();
+  let reached = false;
+  await assert.rejects(startDatabase(undefined, stage=>{
+    if (stage === "container-created") {
+      reached = true;
+      throw Error("synthetic startup failure");
+    }
+  }), /lab database startup failed/);
+  assert.equal(reached,true);
+  assert.deepEqual(inventory(),before);
+});
+
+test("M0-06 abort after bootstrap prevents fixture stage and cleans resources", async () => {
+  const before = inventory();
+  const controller = new AbortController();
+  const stages = [];
+  await assert.rejects(startDatabase(controller.signal, stage=>{
+    stages.push(stage);
+    if (stage === "bootstrap-complete") controller.abort();
+  }), /lab database startup failed/);
+  assert.deepEqual(stages,["container-created","bootstrap-complete"]);
+  assert.deepEqual(inventory(),before);
+});
+
+test("M0-07 abort after identity check prevents fixture and cleans resources", async () => {
+  const before = inventory();
+  const controller = new AbortController();
+  const stages = [];
+  await assert.rejects(startDatabase(controller.signal, stage=>{
+    stages.push(stage);
+    if (stage === "identity-verified") controller.abort();
+  }), /lab database startup failed/);
+  assert.deepEqual(stages,["container-created","bootstrap-complete","identity-verified"]);
+  assert.deepEqual(inventory(),before);
+});
+
+test("M0-08 listener stop during startup closes loopback and cleans once", async () => {
+  const app = createServer((_req,res)=>res.end("synthetic"));
+  const controller = new AbortController();
+  let cleanupCount = 0;
+  const listener = localListener(app,async()=>{
+    assert.equal(app.listening,false);
+    cleanupCount++;
+  });
+  try {
+    const opening = listener.start(controller.signal);
+    controller.abort();
+    const closing = listener.stop();
+    assert.equal(listener.stop(),closing);
+    await opening;
+    await closing;
+    assert.equal(app.listening,false);
+    assert.equal(app.address(),null);
+    assert.equal(cleanupCount,1);
+    await assert.rejects(listener.start(controller.signal),/already/);
+  } finally { await listener.stop(); }
 });

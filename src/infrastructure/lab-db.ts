@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { randomBytes, randomUUID } from "node:crypto";
 import pg from "pg";
-import { verifiedDatabase, rejectAmbientDatabaseConfig, ownedContainer } from "./verified-db.ts";
+import { verifiedDatabase, rejectAmbientDatabaseConfig, ownedContainer, removeOwnedContainer } from "./verified-db.ts";
 
 const exec = promisify(execFile);
 export const postgresImage = "postgres:16.16@sha256:dd87c419ad69e8562b03fd781b009f1c3c8bc23e01aa3b95621b7397385691f8";
@@ -30,7 +30,10 @@ export function validateIdentity(rows: readonly Record<string, unknown>[], owner
     throw new Error("database identity mismatch");
 }
 
-export async function startDatabase(signal?: AbortSignal) {
+// A narrow observation seam for deterministic cancellation/failure tests.
+// No connection settings, credentials, container ID or Docker command override.
+type StartupStage = "container-created" | "bootstrap-complete" | "identity-verified";
+export async function startDatabase(signal?: AbortSignal, checkpoint?: (stage: StartupStage) => void) {
   rejectAmbientDatabaseConfig(process.env);
   signal?.throwIfAborted();
   const owner = randomUUID();
@@ -53,8 +56,7 @@ export async function startDatabase(signal?: AbortSignal) {
       if (poolError) throw new Error("cleanup: pool close failed");
       return;
     }
-    const id = ownedContainer(inspected, owner, container);
-    await docker("rm","-f","-v",id);
+    await removeOwnedContainer(inspected, owner, container, id => docker("rm","-f","-v",id));
     if (poolError) throw new Error("cleanup: pool close failed");
   }
   try {
@@ -62,6 +64,7 @@ export async function startDatabase(signal?: AbortSignal) {
     container = await docker("run","-d","--name",name,"--label","quality.lab.owner="+owner,
       "--publish","127.0.0.1::5432","--env","POSTGRES_DB="+db,
       "--env","POSTGRES_PASSWORD="+adminPassword,postgresImage);
+    checkpoint?.("container-created");
     signal?.throwIfAborted();
     if (!/^[a-f0-9]{64}$/.test(container)) throw new Error("invalid container identity");
     const binding = await docker("port",container,"5432/tcp");
@@ -85,6 +88,7 @@ export async function startDatabase(signal?: AbortSignal) {
       " CREATE TABLE lab.identity (owner text PRIMARY KEY); INSERT INTO lab.identity VALUES ('"+owner+"');"+
       " GRANT SELECT ON lab.identity TO "+role+";";
     await docker("exec",container,"psql","-X","-v","ON_ERROR_STOP=1","-U","postgres","-d",db,"-c",bootstrap);
+    checkpoint?.("bootstrap-complete");
     signal?.throwIfAborted();
     // No connectionString, no arbitrary host, no implicit SSL or credentials.
     rejectAmbientDatabaseConfig(process.env);
@@ -97,14 +101,21 @@ export async function startDatabase(signal?: AbortSignal) {
       validateIdentity(result.rows, owner);
     });
     signal?.throwIfAborted();
-    await guarded.query("CREATE TABLE lab.memberships (tenant_id text NOT NULL,user_id text NOT NULL,role text NOT NULL CHECK(role IN ('viewer','editor')),PRIMARY KEY(tenant_id,user_id));"+
+    const initial = await guarded.connect();
+    let initialized = false;
+    try {
+      checkpoint?.("identity-verified");
+      signal?.throwIfAborted();
+      await initial.query("CREATE TABLE lab.memberships (tenant_id text NOT NULL,user_id text NOT NULL,role text NOT NULL CHECK(role IN ('viewer','editor')),PRIMARY KEY(tenant_id,user_id));"+
       "CREATE TABLE lab.resources (tenant_id text NOT NULL,resource_id text NOT NULL,name text NOT NULL,PRIMARY KEY(tenant_id,resource_id));"+
       "INSERT INTO lab.memberships VALUES ('a','viewer','viewer'),('a','editor','editor'),('b','other','editor');"+
       "INSERT INTO lab.resources VALUES ('a','same','Alpha'),('b','same','Beta'),('b','only-b','Only B');");
+      initialized = true;
+    } finally { initial.release(!initialized); }
     signal?.throwIfAborted();
     return {pool:guarded,cleanup};
-  } catch (e) {
-    await cleanup();
+  } catch {
+    try { await cleanup(); } catch { throw new Error("lab database startup and cleanup failed"); }
     // Docker/pg errors can include command arguments or credentials. Never propagate them.
     throw new Error("lab database startup failed");
   }

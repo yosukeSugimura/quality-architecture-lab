@@ -1,6 +1,6 @@
 # Phase 3 — Contract-driven verification plan
 
-Status: M0 implementation started / execution verification pending (2026-12-16)
+Status: M0 Run #4 passed / remaining failure-path verification pending (2026-12-16)
 
 ## Goal / baseline
 

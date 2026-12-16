@@ -4,7 +4,7 @@
 
 架空のマルチテナント型リソース管理APIを題材に、Risk / ContractからTest Strategy、CI、Evidenceまでを設計・検証する個人の技術実験です。勤務先のコード、データ、内部仕様は使用しません。
 
-**Status: Phase 2 Complete（2026-12-16） / Phase 3 M0 implementation / verification pending.** 最小実装と固定Runtimeでの代表的な実DB検証は成功。Phase 3の保証単位テストとPhase 4のQuality Gateは未実装。全Contractの保証済みを意味しない。
+**Status: Phase 2 Complete（2026-12-16） / Phase 3 M0 Run #4 passed / remaining verification pending.** 最小実装と固定Runtimeでの代表的な実DB検証は成功。Phase 3の保証単位テストとPhase 4のQuality Gateは未実装。全Contractの保証済みを意味しない。
 
 ## 読む順序
 
