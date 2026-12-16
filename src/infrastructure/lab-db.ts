@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { randomBytes, randomUUID } from "node:crypto";
 import pg from "pg";
+import { verifiedDatabase, rejectAmbientDatabaseConfig, ownedContainer } from "./verified-db.ts";
 
 const exec = promisify(execFile);
 export const postgresImage = "postgres:16.16@sha256:dd87c419ad69e8562b03fd781b009f1c3c8bc23e01aa3b95621b7397385691f8";
@@ -30,13 +31,17 @@ export function validateIdentity(rows: readonly Record<string, unknown>[], owner
 }
 
 export async function startDatabase(signal?: AbortSignal) {
+  rejectAmbientDatabaseConfig(process.env);
+  signal?.throwIfAborted();
   const owner = randomUUID();
   const name = "quality-lab-" + owner;
   const adminPassword = randomBytes(24).toString("hex");
   const password = randomBytes(24).toString("hex");
   let pool: pg.Pool | undefined;
   let container: string | undefined;
-  async function cleanup() {
+  let cleanupPromise: Promise<void> | undefined;
+  function cleanup() { return cleanupPromise ??= dispose(); }
+  async function dispose() {
     let poolError = false;
     try { await pool?.end(); } catch { poolError = true; }
     pool = undefined;
@@ -48,9 +53,7 @@ export async function startDatabase(signal?: AbortSignal) {
       if (poolError) throw new Error("cleanup: pool close failed");
       return;
     }
-    const [id,label] = inspected.split(" ");
-    if (label !== owner || !/^[a-f0-9]{64}$/.test(id) || (container && container !== id))
-      throw new Error("cleanup: ownership mismatch");
+    const id = ownedContainer(inspected, owner, container);
     await docker("rm","-f","-v",id);
     if (poolError) throw new Error("cleanup: pool close failed");
   }
@@ -64,7 +67,7 @@ export async function startDatabase(signal?: AbortSignal) {
     const binding = await docker("port",container,"5432/tcp");
     const port = validateBinding(binding);
     const identity = await docker("inspect","--format","{{.Id}} {{index .Config.Labels \"quality.lab.owner\"}}",name);
-    if (identity !== container+" "+owner) throw new Error("container identity mismatch");
+    ownedContainer(identity, owner, container);
     let ready = false;
     for (let i=0;i<60;i++) {
       signal?.throwIfAborted();
@@ -84,20 +87,25 @@ export async function startDatabase(signal?: AbortSignal) {
     await docker("exec",container,"psql","-X","-v","ON_ERROR_STOP=1","-U","postgres","-d",db,"-c",bootstrap);
     signal?.throwIfAborted();
     // No connectionString, no arbitrary host, no implicit SSL or credentials.
+    rejectAmbientDatabaseConfig(process.env);
     pool = new pg.Pool({host:"127.0.0.1",port,database:db,user:role,password,
-      ssl:false,connectionTimeoutMillis:3000,query_timeout:10000,max:1});
+      ssl:false,connectionTimeoutMillis:3000,statement_timeout:8000,query_timeout:10000,max:1});
     pool.on("error",()=>console.error("idle lab database connection failed"));
-    const result = await pool.query("SELECT current_database() AS db,current_user AS role, r.rolsuper AS super, r.rolcreatedb AS createdb, r.rolcreaterole AS createrole, r.rolreplication AS replication, r.rolbypassrls AS bypass, i.owner FROM pg_roles r CROSS JOIN lab.identity i WHERE r.rolname=current_user");
-    validateIdentity(result.rows, owner);
+    const guarded = verifiedDatabase(pool, async client => {
+      rejectAmbientDatabaseConfig(process.env);
+      const result = await client.query("SELECT current_database() AS db,current_user AS role, r.rolsuper AS super, r.rolcreatedb AS createdb, r.rolcreaterole AS createrole, r.rolreplication AS replication, r.rolbypassrls AS bypass, i.owner FROM pg_roles r CROSS JOIN lab.identity i WHERE r.rolname=current_user");
+      validateIdentity(result.rows, owner);
+    });
     signal?.throwIfAborted();
-    await pool.query("CREATE TABLE lab.memberships (tenant_id text NOT NULL,user_id text NOT NULL,role text NOT NULL CHECK(role IN ('viewer','editor')),PRIMARY KEY(tenant_id,user_id));"+
+    await guarded.query("CREATE TABLE lab.memberships (tenant_id text NOT NULL,user_id text NOT NULL,role text NOT NULL CHECK(role IN ('viewer','editor')),PRIMARY KEY(tenant_id,user_id));"+
       "CREATE TABLE lab.resources (tenant_id text NOT NULL,resource_id text NOT NULL,name text NOT NULL,PRIMARY KEY(tenant_id,resource_id));"+
       "INSERT INTO lab.memberships VALUES ('a','viewer','viewer'),('a','editor','editor'),('b','other','editor');"+
       "INSERT INTO lab.resources VALUES ('a','same','Alpha'),('b','same','Beta'),('b','only-b','Only B');");
     signal?.throwIfAborted();
-    return {pool,cleanup};
+    return {pool:guarded,cleanup};
   } catch (e) {
     await cleanup();
-    throw e;
+    // Docker/pg errors can include command arguments or credentials. Never propagate them.
+    throw new Error("lab database startup failed");
   }
 }

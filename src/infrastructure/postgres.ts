@@ -1,7 +1,7 @@
 import type { Repository, Resource, Update } from "../application/resource.ts";
-import type { Pool } from "pg";
+import type { VerifiedDatabase } from "./verified-db.ts";
 
-export function repository(pool: Pool): Repository {
+export function repository(pool: VerifiedDatabase): Repository {
   return {
     async membership(tenant, user) {
       const result = await pool.query<{role: string}>(
@@ -30,7 +30,8 @@ export function repository(pool: Pool): Repository {
           if (result.rowCount !== 1 || result.rows.length !== 1) throw new Error("unexpected update count");
           row = result.rows[0];
         } catch (e) {
-          try { await client.query("ROLLBACK"); } catch { discard = true; }
+          discard = true;
+          try { await client.query("ROLLBACK"); } catch { /* discard even if rollback fails */ }
           throw e;
         }
         try {

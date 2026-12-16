@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { startDatabase, validateBinding, validateIdentity } from "../src/infrastructure/lab-db.ts";
+import { verifiedDatabase, rejectAmbientDatabaseConfig, ownedContainer } from "../src/infrastructure/verified-db.ts";
 import { repository } from "../src/infrastructure/postgres.ts";
 import { server } from "../src/infrastructure/http.ts";
 
@@ -10,10 +11,14 @@ const containers = () => execFileSync("docker", [
   "--host", "unix:///var/run/docker.sock", "ps", "-aq", "--filter", "label=quality.lab.owner"
 ], { encoding: "utf8", timeout: 15000, env: {PATH: process.env.PATH, HOME: process.env.HOME} })
   .trim().split(/\s+/).filter(Boolean).sort();
+const volumes = () => execFileSync("docker", [
+  "--host", "unix:///var/run/docker.sock", "volume", "ls", "-q"
+], {encoding:"utf8",timeout:15000,env:{PATH:process.env.PATH,HOME:process.env.HOME}}).trim().split(/\s+/).filter(Boolean).sort();
+const inventory = () => ({containers:containers(),volumes:volumes()});
 const auth = req => {
   // Synthetic port results only; do not use the demo token-printing entrypoint.
-  const userId = ({ "Bearer fixture-viewer": "viewer", "Bearer fixture-editor": "editor",
-    "Bearer fixture-other": "other" })[req.headers.authorization];
+  const userId = new Map([["Bearer fixture-viewer","viewer"],["Bearer fixture-editor","editor"],
+    ["Bearer fixture-other","other"]]).get(req.headers.authorization);
   return userId ? {kind:"authenticated", userId} : {kind:"unauthenticated"};
 };
 
@@ -34,7 +39,7 @@ test("connection binding and identity validators fail closed", () => {
 });
 
 test("real database startup, HTTP boundaries, isolation and normal cleanup", async () => {
-  const before = containers();
+  const before = inventory();
   const db = await startDatabase();
   const app = server(repository(db.pool), auth);
   try {
@@ -83,17 +88,67 @@ test("real database startup, HTTP boundaries, isolation and normal cleanup", asy
       }
     } finally {
       await db.cleanup();
-      assert.deepEqual(containers(),before);
+      assert.deepEqual(inventory(),before);
     }
   }
 });
 
 test("cleanup after controlled failure in an owned DB scope", async () => {
-  const before = containers();
+  const before = inventory();
   const marker = new Error("controlled failure");
   await assert.rejects(async()=>{
     const db = await startDatabase();
     try { throw marker; } finally { await db.cleanup(); }
   }, error => error === marker);
-  assert.deepEqual(containers(), before);
+  assert.deepEqual(inventory(), before);
+});
+
+// M0 infrastructure cases; separate from product Guarantee IDs.
+test("M0-01 each physical checkout verified; mismatch never executes caller SQL", async () => {
+  const calls = [];
+  const fake = (id, valid) => ({
+    async query(sql) { calls.push([id,sql]); return {rows:[{valid}]}; },
+    release(discard) { calls.push([id,"release",discard]); },
+  });
+  const clients = [fake("first",true),fake("replacement",false),fake("third",true)];
+  const guarded = verifiedDatabase({async connect(){return clients.shift();}}, async client=>{
+    const result = await client.query("identity");
+    if (!result.rows[0].valid) throw Error("mismatch");
+  });
+  await guarded.query("fixture");
+  await assert.rejects(guarded.query("forbidden write"), /verification failed/);
+  const next = await guarded.connect();
+  await next.query("BEGIN");
+  next.release();
+  assert.deepEqual(calls, [
+    ["first","identity"],["first","fixture"],["first","release",false],
+    ["replacement","identity"],["replacement","release",true],
+    ["third","identity"],["third","BEGIN"],["third","release",undefined],
+  ]);
+});
+
+test("M0-02 ambient connection settings and ownership mismatch rejected", () => {
+  for (const key of ["PGOPTIONS","PGHOST","PGPORT","PGPASSWORD","PGSERVICE","DATABASE_URL"])
+    assert.throws(()=>rejectAmbientDatabaseConfig({[key]:"synthetic"}), /ambient/);
+  assert.doesNotThrow(()=>rejectAmbientDatabaseConfig({PATH:"/bin"}));
+  const id = "a".repeat(64);
+  assert.equal(ownedContainer(id+" owner","owner",id),id);
+  for (const value of [id+" other", "b".repeat(64)+" owner",id+" owner extra","invalid owner"])
+    assert.throws(()=>ownedContainer(value,"owner",id), /ownership/);
+});
+
+test("M0-03 pre-aborted start and ambient config do not create resources", async () => {
+  const before = inventory();
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(startDatabase(controller.signal));
+  const previous = process.env.PGOPTIONS;
+  try {
+    process.env.PGOPTIONS = "-c application_name=synthetic";
+    await assert.rejects(startDatabase(),/ambient/);
+  } finally {
+    if (previous === undefined) delete process.env.PGOPTIONS;
+    else process.env.PGOPTIONS = previous;
+  }
+  assert.deepEqual(inventory(),before);
 });

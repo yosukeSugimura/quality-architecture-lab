@@ -1,6 +1,6 @@
 # Phase 3 — Contract-driven verification plan
 
-Status: Planned (2026-12-16) / implementation not started
+Status: M0 implementation started / execution verification pending (2026-12-16)
 
 ## Goal / baseline
 
@@ -73,4 +73,4 @@ U-02 / I-06、G-01〜G-03のgate実装・PR required check・取消時のmerge�
 - G-01〜G-03/U-02/I-06はPhase 4へ引き渡す。UI/E-01はConditionalのまま。
 - 実行結果確認後にのみPhase 3 Completeへ更新。
 
-この計画は実装許可・実行Evidenceではない。Phase 3のコード、CI、Case manifestはまだ追加していない。
+オーナーはM0着手を承認済み。M0の実装・棚卸しは[Phase 3 M0 review](phase3-m0.md)を参照。M1以降のCase manifest・Product Test・Quality Gateは未実装。

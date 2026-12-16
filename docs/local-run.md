@@ -2,7 +2,7 @@
 
 Status: Phase 2 Complete — 更新済みRuntimeのGitHub Actions検証成功
 
-前提: Node.js 22.24.0、npm、ローカルDocker daemon（Unix socket /var/run/docker.sock）。Dockerが利用できない環境ではDBを代替した成功扱いにしない。リモートDocker、共有DB、DATABASE_URLを使わない。
+前提: Node.js 22.24.0、npm、ローカルDocker daemon（Unix socket /var/run/docker.sock）。Dockerが利用できない環境ではDBを代替した成功扱いにしない。リモートDocker、共有DB、DATABASE_URLを使わない。PGで始まる環境変数とDATABASE_URLが存在する場合はfail closedで起動を拒否する。共有設定を変更せず、専用のクリーンなシェルから実行する。
 
 ```sh
 npm ci --ignore-scripts

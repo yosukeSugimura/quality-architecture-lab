@@ -20,8 +20,10 @@ try {
     return userId ? {kind:"authenticated",userId} : {kind:"unauthenticated"};
   });
   let stopping: Promise<void> | undefined;
+  let listening: Promise<void> | undefined;
   stop = () => stopping ??= (async()=>{
     try {
+      await listening?.catch(()=>{});
       if (app.listening) {
         const closed = new Promise<void>((resolve,reject)=>app.close(e=>e?reject(e):resolve()));
         app.closeAllConnections();
@@ -31,7 +33,12 @@ try {
   })();
   try {
     controller.signal.throwIfAborted();
-    await new Promise<void>((resolve,reject)=>{app.once("error",reject);app.listen(0,"127.0.0.1",resolve);});
+    listening = new Promise<void>((resolve,reject)=>{
+      const failed = (e: Error) => reject(e);
+      app.once("error",failed);
+      app.listen(0,"127.0.0.1",()=>{app.off("error",failed);resolve();});
+    });
+    await listening;
     controller.signal.throwIfAborted();
     const address = app.address();
     if (!address || typeof address === "string") throw new Error("invalid listener");
