@@ -1,0 +1,71 @@
+name: M2a HTTP Port Integration
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  http-port:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        run: |
+          test "$(node --version)" = "v$(cat .node-version)"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Prepare evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/m2a-evidence"
+          cp verification/required-cases.json "$RUNNER_TEMP/m2a-evidence/required-cases.json"
+          node --input-type=module -e '
+            import {writeFileSync} from "node:fs";
+            const {GITHUB_SHA, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_JOB, RUNNER_TEMP} = process.env;
+            writeFileSync(RUNNER_TEMP + "/m2a-evidence/run.json", JSON.stringify({
+              commit: GITHUB_SHA, runId: GITHUB_RUN_ID, attempt: GITHUB_RUN_ATTEMPT,
+              job: GITHUB_JOB, node: process.version,
+              layer: "integration-http-port", staticCheck: "STATIC-TYPECHECK"
+            }, null, 2) + "\n");
+          '
+      - name: STATIC-TYPECHECK
+        id: static
+        run: |
+          set +e
+          npm run typecheck 2>&1 | tee "$RUNNER_TEMP/m2a-evidence/static.log"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/m2a-evidence/static.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: HTTP Port Integration
+        id: integration
+        if: ${{ !cancelled() && steps.static.outcome != 'skipped' && steps.static.outcome != '' }}
+        run: |
+          set +e
+          npm run test:integration:port 2>&1 | tee "$RUNNER_TEMP/m2a-evidence/integration.tap"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/m2a-evidence/integration.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: Retain M2a execution evidence
+        if: ${{ !cancelled() && steps.static.outcome != 'skipped' && steps.static.outcome != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: m2a-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/m2a-evidence/
+          if-no-files-found: error
+          retention-days: 7
