@@ -1,6 +1,6 @@
 # M3 — Migration and same-commit verification
 
-Status: migration implemented / source reviewed / execution pending (2026-12-16). Owner approved duplicate reduction. Historical M0–M2c evidence remains scoped to its original tested commits.
+Status: Complete — same-commit evidence independently verified / owner accepted (2026-12-16). Owner approved duplicate reduction. Historical M0–M2c evidence remains scoped to its original tested commits.
 
 ## Migration reconciliation
 
@@ -44,4 +44,36 @@ The existing phase2-verification.yml path is retained to avoid breaking historic
 
 ## Review status
 
-Source comparison preserved M0-01–08, validator and controlled failure bodies; 83 product entries and static check unchanged; no production source, lockfile, Node or dependency changes. No new framework. UI/E2E remains Conditional; Release Smoke undefined; G-01–G-03/U-02/I-06 Phase 4. Forced termination, daemon failure, external auth, actual ambiguous commit resolution and concurrent roles remain outside verified scope. Actual post-migration typecheck/audit/runtime/cleanup and full same-commit evidence pending. No workflow dispatched in this implementation.
+Source comparison preserved M0-01–08, validator and controlled failure bodies; 83 product entries and static check unchanged; no production source, lockfile, Node or dependency changes. No new framework. UI/E2E remains Conditional; Release Smoke undefined; G-01–G-03/U-02/I-06 Phase 4. Forced termination, daemon failure, external auth, actual ambiguous commit resolution and concurrent roles remain outside verified scope. Post-migration typecheck/audit/runtime/cleanup and full same-commit evidence verified below. Dispatches were performed by the owner.
+
+## Final same-commit evidence (2026-12-16)
+
+Tested SHA `e2e4cdd459bd5738b5b19a8bd964fe8639257bbe`. All five selected workflow runs completed successfully, all reported steps successful. Attempt 1 for each. M2b Run #2 also succeeded; use latest Run #3 only, not double counting.
+
+| Scope | Run | Job | Artifact | Bytes | Required cases | Test duration (s) |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| M0 | [49812041971](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49812041971) | 153471392629 | [17005444074](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49812041971/artifacts/17005444074) | 5051 | 11 | 9.161584244 |
+| M1 | [49812087611](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49812087611) | 153471547641 | [17004624409](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49812087611/artifacts/17004624409) | 3505 | 24 | 0.09055054 |
+| M2a | [49812310508](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49812310508) | 153472319244 | [17006163948](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49812310508/artifacts/17006163948) | 3549 | 15 | 0.308622589 |
+| M2b | [49812663385](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49812663385) | 153473563677 | [17007188448](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49812663385/artifacts/17007188448) | 4759 | 42 | 2.859530442 |
+| M2c | [49812727330](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49812727330) | 153473785360 | [17006758873](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49812727330/artifacts/17006758873) | 3712 | 2 | 2.125415665 |
+
+ZIP and TAP SHA-256 (actual downloaded bytes, verified by Python zipfile/hashlib):
+
+| Scope | ZIP SHA-256 (matches GitHub metadata) | TAP SHA-256 |
+| --- | --- | --- |
+| M0 | `c8e8b10aaf9d445c58435366fc7feeef434b1cca097975ac77a44c2360d1b152` | `ccb1673930118c3745fc77f742fe3365642ccb3fd21eb05dd7ae3357b7bbbb45` |
+| M1 | `5143ab5a0446ce09c03c4326fcebd48aa5a7e2cb8185d46493911b90580b10a0` | `b6fe730a8d8c36e60265958a6daadc62daaaef2882c8d2afc34e8c612f9dfa85` |
+| M2a | `a81ec183b3b04271a95a30cf2efcc116c2c63b1eb35c2088f020f7326ea7050b` | `448ca2016c12e77a17d654452c5fe06e4b77b11b00b4bdcdb522e168c6319725` |
+| M2b | `c86db64e711b6f4adbf5f9df032b9ea10f5544933e658984c4c0e70345185da3` | `a057c3448ecd4174da92000a05ea9f04138b5622603d63b9bcde883380be24d6` |
+| M2c | `ec521fb953e8b0cebb4efbe4da50d3471d28ecf194fedd7c10bb5803b5de03b2` | `ee0b3002fdef0d8c6b019c36b3fa16ea959f4a485d4e2c063f2694a76fd9e618` |
+
+- CRC valid, exact unique file sets: M0 nine, M1 six, M2a six, M2b eight, M2c eight (37 total). No duplicate entries. Product manifest Git blob `7547bd5b9cb44a6af7b7bdd22b8ded25bd53816c`, safety manifest `42959caee7ae82363ca8df8c37050e3a33b827dd`, lockfile `0a46cc8a465d580cdb5e2ad161608f2443f4116f` match tested commit. M1 run.json has legacy minimal schema without layer/staticCheck; other four include those fields and DB parents where applicable. All commit/run/attempt/job/Node identities match. Both exits zero for each; all static logs contain tsc --noEmit.
+- TAP exact required names, sequential result numbers, plans, parent names and aggregate summaries: M0 11, M1 24, M2a 15, M2b 42 + parent, M2c 2 + parent. Zero missing/extra/duplicate/fail/skip/cancel/todo. Parent suites and repeated static checks excluded from unique required count. 83 product cases + one static check + 11 safety cases = 95 successful required items.
+- Node v22.24.0. DB paths: postgres:16.16@sha256:dd87c419ad69e8562b03fd781b009f1c3c8bc23e01aa3b95621b7397385691f8, inspected digests match, actual server_version_num=160016, cleanup/inventory diagnostic present. M0 physical replacement diagnostic present and audit log reports 0 vulnerabilities. Job log results agree with archive outcomes. Test duration sum 5.384119236 s product; 14.545703480 s including safety (not wall clock CI time).
+- Artifacts expire 2026-12-23. This permanent record preserves references, hashes and independently checked outcomes, not copies of ZIP bytes. Previous milestone archive checks were not independently evidenced in the earlier chat; this same-commit byte-level review supersedes that gap for Phase 3 acceptance.
+- Defined scope only: no external auth, actual ambiguous commit resolution, concurrent role changes, forced termination or daemon failure guarantee. No UI/E2E required; Release Smoke undefined. No PR Quality Gate or merge enforcement yet.
+
+## Acceptance
+
+Owner requested closure. All seven S-01/U-01/I-01–I-05 verified at tested SHA above, safety suite retained after duplicate reduction. Phase 3 Complete. Docs-only closure does not imply a new CI run. Hand off U-02/I-06 and G-01–G-03 to [Phase 4 plan](phase4-plan.md). No workflow, source, dependency or manifest required-set changes in closure.

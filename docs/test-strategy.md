@@ -50,3 +50,7 @@ Gate jobは依存jobの失敗・skipも評価できる条件で起動する。wo
 ## Safety
 
 [ADR 0003](decisions/0003-execution-safety.md)に従う。Deploy、クラウド認証、共有DB・業務外部APIへの書き込みなし。専用DBの初期化前に安全条件を検証する。検証結果は実行後にのみ記載する。
+
+## Phase 4 implementation handoff
+
+[Phase 4 plan](phase4-plan.md) specifies the minimal implementation and distinct G-01/G-02/G-03 responsibilities. Phase 3 baseline is [M3 final evidence](phase3-m3.md). No change to Product Contract or required-check enforcement yet.

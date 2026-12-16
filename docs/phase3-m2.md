@@ -1,6 +1,6 @@
 # Phase 3 M2 — Integration implementation plan
 
-Status: M2a Complete; M2b Complete; M2c Complete; M3 migration implemented / same-commit verification pending (2026-12-16). Prerequisites: M0 and M1 Complete, see [M0](phase3-m0.md) and [M1](phase3-m1.md).
+Status: M2a Complete; M2b Complete; M2c Complete; M3 Complete (2026-12-16). Prerequisites: M0 and M1 Complete, see [M0](phase3-m0.md) and [M1](phase3-m1.md).
 
 ## Objective and boundaries
 
@@ -73,3 +73,5 @@ All I-01–I-05 required concrete IDs reviewed before execution and mapped to so
 M2a owner approved and complete: [final evidence and required IDs](phase3-m2a.md). M2b complete: [final evidence](phase3-m2b.md). M2c complete: [final evidence](phase3-m2c.md); same-commit verification and migration review remain M3. All milestone-specific product cases passed; this is not Phase 3 closure.
 
 M3 migration implementation and exact retained safety set: [M3 review](phase3-m3.md). Same-commit runtime evidence remains pending.
+
+M3 final same-commit verification and migration accepted. See [M3 final evidence](phase3-m3.md).
