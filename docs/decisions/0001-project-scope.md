@@ -1,6 +1,6 @@
 # ADR 0001 — 小規模な認可APIを題材にする
 
-Status: Reviewed / owner acceptance pending
+Status: Reviewed / owner accepted
 
 ## Context
 品質保証の設計判断を、勤務先の仕様やコードに依存せず公開したい。大規模なアプリケーションを作ると、品質設計より機能実装の工数が主となる。

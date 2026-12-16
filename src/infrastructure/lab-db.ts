@@ -1,0 +1,92 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { randomBytes, randomUUID } from "node:crypto";
+import pg from "pg";
+
+const exec = promisify(execFile);
+const image = "postgres:16.9";
+const db = "quality_lab";
+const role = "lab_app";
+const docker = async (...args: string[]) => {
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME };
+  return (await exec("docker", ["--host", "unix:///var/run/docker.sock", ...args],
+    { env, timeout: 120000, maxBuffer: 1024 * 1024 })).stdout.trim();
+};
+const pause = (ms: number) => new Promise(resolve => setTimeout(resolve,ms));
+
+export async function startDatabase(signal?: AbortSignal) {
+  const owner = randomUUID();
+  const name = "quality-lab-" + owner;
+  const adminPassword = randomBytes(24).toString("hex");
+  const password = randomBytes(24).toString("hex");
+  let pool: pg.Pool | undefined;
+  let container: string | undefined;
+  async function cleanup() {
+    let poolError = false;
+    try { await pool?.end(); } catch { poolError = true; }
+    pool = undefined;
+    let inspected: string;
+    try { inspected = await docker("inspect","--format","{{.Id}} {{index .Config.Labels \"quality.lab.owner\"}}",name); }
+    catch {
+      const ids = await docker("ps","-aq","--filter","name=^/"+name+"$");
+      if (ids) throw new Error("cleanup: container ownership could not be verified");
+      if (poolError) throw new Error("cleanup: pool close failed");
+      return;
+    }
+    const [id,label] = inspected.split(" ");
+    if (label !== owner || !/^[a-f0-9]{64}$/.test(id) || (container && container !== id))
+      throw new Error("cleanup: ownership mismatch");
+    await docker("rm","-f","-v",id);
+    if (poolError) throw new Error("cleanup: pool close failed");
+  }
+  try {
+    signal?.throwIfAborted();
+    container = await docker("run","-d","--name",name,"--label","quality.lab.owner="+owner,
+      "--publish","127.0.0.1::5432","--env","POSTGRES_DB="+db,
+      "--env","POSTGRES_PASSWORD="+adminPassword,image);
+    signal?.throwIfAborted();
+    if (!/^[a-f0-9]{64}$/.test(container)) throw new Error("invalid container identity");
+    const binding = await docker("port",container,"5432/tcp");
+    const match = /^127\.0\.0\.1:(\d+)$/.exec(binding);
+    if (!match || Number(match[1]) < 1 || Number(match[1]) > 65535) throw new Error("unexpected DB binding");
+    const identity = await docker("inspect","--format","{{.Id}} {{index .Config.Labels \"quality.lab.owner\"}}",name);
+    if (identity !== container+" "+owner) throw new Error("container identity mismatch");
+    let ready = false;
+    for (let i=0;i<60;i++) {
+      signal?.throwIfAborted();
+      // TCP readiness avoids the temporary Unix-socket-only bootstrap server.
+      try { await docker("exec",container,"pg_isready","-h","127.0.0.1","-U","postgres","-d",db); ready=true; break; }
+      catch { await pause(500); }
+    }
+    if (!ready) throw new Error("database not ready");
+    signal?.throwIfAborted();
+    // Admin bootstrap occurs only inside the container we own; never on a network-supplied DB.
+    const bootstrap = "CREATE ROLE "+role+" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '"+password+"';"+
+      " REVOKE CONNECT ON DATABASE "+db+" FROM PUBLIC; GRANT CONNECT ON DATABASE "+db+" TO "+role+";"+
+      " REVOKE CONNECT ON DATABASE postgres FROM PUBLIC; REVOKE CONNECT ON DATABASE template1 FROM PUBLIC;"+
+      " CREATE SCHEMA lab AUTHORIZATION "+role+";"+
+      " CREATE TABLE lab.identity (owner text PRIMARY KEY); INSERT INTO lab.identity VALUES ('"+owner+"');"+
+      " GRANT SELECT ON lab.identity TO "+role+";";
+    await docker("exec",container,"psql","-X","-v","ON_ERROR_STOP=1","-U","postgres","-d",db,"-c",bootstrap);
+    signal?.throwIfAborted();
+    // No connectionString, no arbitrary host, no implicit SSL or credentials.
+    pool = new pg.Pool({host:"127.0.0.1",port:Number(match[1]),database:db,user:role,password,
+      ssl:false,connectionTimeoutMillis:3000,query_timeout:10000,max:1});
+    pool.on("error",()=>console.error("idle lab database connection failed"));
+    const result = await pool.query("SELECT current_database() AS db,current_user AS role, r.rolsuper AS super, r.rolcreatedb AS createdb, r.rolcreaterole AS createrole, r.rolreplication AS replication, r.rolbypassrls AS bypass, i.owner FROM pg_roles r CROSS JOIN lab.identity i WHERE r.rolname=current_user");
+    const row = result.rows[0];
+    if (result.rows.length !== 1 || row.db!==db || row.role!==role || row.owner!==owner ||
+        row.super!==false || row.createdb!==false || row.createrole!==false || row.replication!==false || row.bypass!==false)
+      throw new Error("database identity mismatch");
+    signal?.throwIfAborted();
+    await pool.query("CREATE TABLE lab.memberships (tenant_id text NOT NULL,user_id text NOT NULL,role text NOT NULL CHECK(role IN ('viewer','editor')),PRIMARY KEY(tenant_id,user_id));"+
+      "CREATE TABLE lab.resources (tenant_id text NOT NULL,resource_id text NOT NULL,name text NOT NULL,PRIMARY KEY(tenant_id,resource_id));"+
+      "INSERT INTO lab.memberships VALUES ('a','viewer','viewer'),('a','editor','editor'),('b','other','editor');"+
+      "INSERT INTO lab.resources VALUES ('a','same','Alpha'),('b','same','Beta'),('b','only-b','Only B');");
+    signal?.throwIfAborted();
+    return {pool,cleanup};
+  } catch (e) {
+    await cleanup();
+    throw e;
+  }
+}

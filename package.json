@@ -1,0 +1,21 @@
+{
+  "name": "quality-architecture-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.16.0"
+  },
+  "scripts": {
+    "start": "node --experimental-strip-types src/lab.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pg": "8.16.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.13.10",
+    "@types/pg": "8.15.5",
+    "typescript": "5.8.3"
+  }
+}

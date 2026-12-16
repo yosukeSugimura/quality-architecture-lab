@@ -4,7 +4,7 @@
 
 架空のマルチテナント型リソース管理APIを題材に、Risk / ContractからTest Strategy、CI、Evidenceまでを設計・検証する個人の技術実験です。勤務先のコード、データ、内部仕様は使用しません。
 
-**Status: Phase 1 — 技術レビュー完了・オーナー承認待ち。** アプリケーション、テスト、CIは未実装です。以下の保証は計画であり、検証済みの実績ではありません。
+**Status: Phase 2 — 最小実装を追加・実行検証待ち。** Phase 1はオーナー承認済み。テスト・CIは未実装です。以下の保証は計画であり、検証済みの実績ではありません。
 
 ## 読む順序
 
@@ -14,6 +14,10 @@
 4. [Guarantee mapping](docs/guarantee-mapping.md) — どこで何を保証するか
 5. [Test strategy](docs/test-strategy.md) — 最小の検証と判定・調査
 6. [Roadmap](docs/roadmap.md) — 実装順序と完了条件
+
+## 実装
+
+[ローカル起動手順](docs/local-run.md) / [技術選定](docs/decisions/0004-minimal-implementation.md)
 
 ## 設計判断
 

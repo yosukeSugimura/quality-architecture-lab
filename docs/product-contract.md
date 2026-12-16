@@ -1,6 +1,6 @@
 # Product Contract
 
-Status: Reviewed / v0.3 — Phase 1 technical baseline; owner acceptance pending
+Status: Reviewed / v0.3 — Phase 1 technical baseline; owner accepted
 
 ## Scope
 

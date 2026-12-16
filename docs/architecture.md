@@ -1,6 +1,6 @@
 # Architecture
 
-Status: Reviewed / owner acceptance pending
+Status: Reviewed / owner accepted
 
 ## Boundaries
 

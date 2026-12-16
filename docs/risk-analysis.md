@@ -1,6 +1,6 @@
 # Risk analysis
 
-Status: Reviewed / owner acceptance pending / baseline before implementation
+Status: Reviewed / owner accepted / baseline before implementation
 
 Severity: High = 越境・不正更新・誤った保証判定など重大な影響、Medium = 操作失敗・復旧や調査の遅延。Likelihoodは未計測のため評価しない。優先度は影響と設計上の露出から仮置きする。
 
