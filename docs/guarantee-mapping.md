@@ -1,6 +1,6 @@
 # Guarantee mapping
 
-Status: S-01/U-01 verified at commit 72b9922 (M1 Run #1); I-01 verified at b9a2f25 (M2a Run #1); I-03/I-05 partially verified; I-02/I-04 implemented, I-03 remaining DB cases implemented (M2b execution pending); other guarantees planned/conditional. Phase 2/M0の代表Evidenceあり。全行を正式保証済みとは扱わない。以下のIDは保証単位（Guarantee ID）の計画であり、テスト件数やCI Job IDではない。1保証単位に複数のテストが対応してよい。
+Status: S-01/U-01 verified at commit 72b9922 (M1 Run #1); I-01 verified at b9a2f25 (M2a Run #1); I-03 verified with M2a/M2b evidence; I-05 partially verified; I-02/I-04 verified at afc7aec (M2b Run #1); other guarantees planned/conditional. Phase 2/M0の代表Evidenceあり。全行を正式保証済みとは扱わない。以下のIDは保証単位（Guarantee ID）の計画であり、テスト件数やCI Job IDではない。1保証単位に複数のテストが対応してよい。
 
 | Guarantee ID | Risk | Contract | Primary layer / boundary | Evidence |
 | --- | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ M1 final review: [Run #1](https://github.com/yosukeSugimura/quality-architecture
 | Guarantee | Required IDs | Source | Status |
 | --- | --- | --- | --- |
 | I-01 | I01-01-*; I01-02-*; I01-03–05 | tests/integration/http-auth.test.ts | Verified — [M2a Run #1](phase3-m2a.md) |
-| I-03 | I03-04-read/update | tests/integration/http-auth.test.ts | Partially verified — M2a Run #1; real DB cases remain |
+| I-03 | I03-04-read/update | tests/integration/http-auth.test.ts | Port cases verified — M2a Run #1; combined status below |
 | I-05 | I05-02; I05-03-http; I05-04-* | tests/integration/failure.test.ts | Partially verified — M2a Run #1; actual rollback and rowCount=0 remain |
 
 15 required HTTP/Port cases all verified with downloaded artifact and exact manifest comparison (M2a Run #1). M1 historical evidence remains tied to 72b9922. See [M2a review](phase3-m2a.md).
@@ -68,8 +68,10 @@ M2a final evidence: [Run #1](https://github.com/yosukeSugimura/quality-architect
 
 | Guarantee | Required IDs | Source | Status |
 | --- | --- | --- | --- |
-| I-02 | I02-01-*; I02-02-*; I02-03–06 | tests/integration/resources.test.ts | Implemented / verification pending |
-| I-03 | I02 permitted GET evidence; I03-01; I03-02-*; I03-03; M2a I03-04-* | tests/integration/resources.test.ts + M2a | Partially verified / DB execution pending |
-| I-04 | I04-01-* through I04-08-* | tests/integration/resources.test.ts | Implemented / verification pending |
+| I-02 | I02-01-*; I02-02-*; I02-03–06 | tests/integration/resources.test.ts | Verified — [M2b Run #1](phase3-m2b.md) |
+| I-03 | I02 permitted GET evidence; I03-01; I03-02-*; I03-03; M2a I03-04-* | tests/integration/resources.test.ts + M2a | Verified — M2a + [M2b Run #1](phase3-m2b.md) |
+| I-04 | I04-01-* through I04-08-* | tests/integration/resources.test.ts | Verified — [M2b Run #1](phase3-m2b.md) |
 
 42 required real DB child cases, parent suite is an infrastructure container, not a Case ID. M2c I-05 transaction/zero-row remains planned. See [M2b review](phase3-m2b.md).
+
+M2b final evidence: [Run #1](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49807179989), tested commit `afc7aec7a051d3975d2b881d149aacb97e26c3ae`; 42 exact required child cases plus parent passed, artifact digest, static/runtime/cleanup and both exits verified. I-02/I-03/I-04 Verified; I-05 partial. See [M2b acceptance](phase3-m2b.md).
