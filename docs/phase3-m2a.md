@@ -1,6 +1,6 @@
 # M2a — HTTP / Port integration
 
-Status: implemented / independent workflow ready / execution verification pending (2026-12-16). Owner approved M2 plan.
+Status: Complete — artifact verified / owner accepted (2026-12-16). Owner approved M2 plan.
 
 Actual HTTP adapter and application/policy, synthetic auth and observed Repository only. No database import at runtime, Docker, external auth, deployment or new dependencies. Bind exclusively to ephemeral 127.0.0.1 via existing localListener; redirect error and request timeout; cleanup registered before listen. Per-case isolated call log, no persistent state. Responses compared against exact fixed Contract status/body, not production-derived expectations.
 
@@ -26,4 +26,12 @@ Reuse the M1 evidence layout, without introducing a shared workflow abstraction 
 
 Source review: all 15 unique required port IDs and names match the two explicit test files. The test command imports actual HTTP/application/policy and loopback listener, with synthetic auth and Repository; no DB runtime import. Full typecheck may resolve pg types but does not connect to a DB. npm ci fetches locked dependencies from the registry. No new audit step; existing Phase 2 audit remains separate. Static and integration exit codes are preserved through tee using PIPESTATUS; log write errors fail the step. Integration is attempted even if static fails, provided static was attempted and the run is not cancelled. Artifact retention on failure is best effort, not evidence of success. No automatic manifest verdict or merge enforcement (Phase 4).
 
-Acceptance: verify job/run identity, both exit codes zero, downloaded ZIP digest and six files, manifest snapshot equality with tested commit, exact 15 port case names with no missing/extra/duplicate/fail/skip/cancel/todo. Record actual evidence only after dispatch. Source review completed; YAML runner execution and artifact content remain unverified. I-01 may be verified after success; I-03/I-05 remain partial until real DB cases pass.
+Acceptance: verify job/run identity, both exit codes zero, downloaded ZIP digest and six files, manifest snapshot equality with tested commit, exact 15 port case names with no missing/extra/duplicate/fail/skip/cancel/todo. Record actual evidence only after dispatch. Source review and runner/artifact verification completed (see final evidence below). I-01 may be verified after success; I-03/I-05 remain partial until real DB cases pass.
+
+## Final evidence / acceptance (2026-12-16)
+
+- [M2a Run #1](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49805063681), 22:14 JST, commit `b9a2f25697035fa006f687acc304ef4494bd632c`, attempt 1, job 153446903004 (http-port); all 11 reported steps successful.
+- [Artifact 17003982098](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49805063681/artifacts/17003982098), m2a-evidence-49805063681-1, 2710 bytes, expires 2026-12-23. Independently downloaded ZIP SHA-256 `f208743fc40d31c9fd6b16880880c09809f7b83b85859ccc39a20f3b2e42e6a6` matches metadata. CRC valid; exactly six expected unique entries.
+- run.json matches commit/run/attempt/job, Node v22.24.0, layer integration-http-port and STATIC-TYPECHECK. static.log contains tsc --noEmit; both static.exit and integration.exit contain 0. Manifest Git blob `da3c5274669e2d8f35da0e904d9274f40216f030` matches tested commit; SHA-256 `bc6601c0557d4cb8bef36b73213b32aa4883e346539ab7676d63e1ca059d0dde`.
+- integration.tap SHA-256 `b460f47e28262d38f710b4ec855f2643e02cf8c8182051baef1b97060404382e`. Plan 1..15; exact required integration-http-port names, no missing/extra/duplicate; 15 pass, 0 fail/cancelled/skipped/todo, 217.118338 ms. No skip/todo case directives. Job log agrees; generic resource operation failure messages expected in two injected-error cases. npm preamble precedes TAP.
+- I-01 Verified (9 cases); I-03 partial (2 port cases; real DB remains); I-05 partial (4 port cases; real transaction/zero-row remain). S-01 typecheck passed on this commit; U-01 historical evidence unchanged. This proves tested HTTP/port contracts, not actual DB state or external auth. Owner approved M2a closure. Artifact lifetime is limited; this record preserves identity, checksums and results, not original ZIP. No new run or application change in closure commit.

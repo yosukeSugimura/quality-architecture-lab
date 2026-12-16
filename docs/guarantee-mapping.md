@@ -1,6 +1,6 @@
 # Guarantee mapping
 
-Status: S-01/U-01 verified at commit 72b9922 (M1 Run #1); I-01 implemented and I-03/I-05 partially implemented (M2a verification pending); other guarantees planned/conditional. Phase 2/M0の代表Evidenceあり。全行を正式保証済みとは扱わない。以下のIDは保証単位（Guarantee ID）の計画であり、テスト件数やCI Job IDではない。1保証単位に複数のテストが対応してよい。
+Status: S-01/U-01 verified at commit 72b9922 (M1 Run #1); I-01 verified at b9a2f25 (M2a Run #1); I-03/I-05 partially verified; other guarantees planned/conditional. Phase 2/M0の代表Evidenceあり。全行を正式保証済みとは扱わない。以下のIDは保証単位（Guarantee ID）の計画であり、テスト件数やCI Job IDではない。1保証単位に複数のテストが対応してよい。
 
 | Guarantee ID | Risk | Contract | Primary layer / boundary | Evidence |
 | --- | --- | --- | --- | --- |
@@ -56,8 +56,10 @@ M1 final review: [Run #1](https://github.com/yosukeSugimura/quality-architecture
 
 | Guarantee | Required IDs | Source | Status |
 | --- | --- | --- | --- |
-| I-01 | I01-01-*; I01-02-*; I01-03–05 | tests/integration/http-auth.test.ts | Implemented / execution pending |
-| I-03 | I03-04-read/update | tests/integration/http-auth.test.ts | Partial / execution pending; real DB cases remain |
-| I-05 | I05-02; I05-03-http; I05-04-* | tests/integration/failure.test.ts | Partial / execution pending; actual rollback and rowCount=0 remain |
+| I-01 | I01-01-*; I01-02-*; I01-03–05 | tests/integration/http-auth.test.ts | Verified — [M2a Run #1](phase3-m2a.md) |
+| I-03 | I03-04-read/update | tests/integration/http-auth.test.ts | Partially verified — M2a Run #1; real DB cases remain |
+| I-05 | I05-02; I05-03-http; I05-04-* | tests/integration/failure.test.ts | Partially verified — M2a Run #1; actual rollback and rowCount=0 remain |
 
-15 required HTTP/Port cases; no new Verified status until execution evidence. M1 historical evidence remains tied to 72b9922. See [M2a review](phase3-m2a.md).
+15 required HTTP/Port cases all verified with downloaded artifact and exact manifest comparison (M2a Run #1). M1 historical evidence remains tied to 72b9922. See [M2a review](phase3-m2a.md).
+
+M2a final evidence: [Run #1](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49805063681), tested commit `b9a2f25697035fa006f687acc304ef4494bd632c`. Static check and 15 port cases passed; ZIP digest, exact names and both exits verified. See [M2a acceptance](phase3-m2a.md). I-01 Verified; I-03/I-05 remain partial. I-02/I-04 planned.
