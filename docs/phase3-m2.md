@@ -1,6 +1,6 @@
 # Phase 3 M2 — Integration implementation plan
 
-Status: Planned / implementation not started (2026-12-16). Prerequisites: M0 and M1 Complete, see [M0](phase3-m0.md) and [M1](phase3-m1.md).
+Status: M2a implemented / execution verification pending; M2b/c planned (2026-12-16). Prerequisites: M0 and M1 Complete, see [M0](phase3-m0.md) and [M1](phase3-m1.md).
 
 ## Objective and boundaries
 
@@ -69,3 +69,5 @@ Keep existing phase2 verification path unchanged until replacement has passed an
 ## Acceptance
 
 All I-01–I-05 required concrete IDs reviewed before execution and mapped to source/results; no missing/extra/duplicate/fail/skip/cancel/todo. Exact HTTP contract assertions; independent DB before/after; failure outcome and retry boundaries; safety cleanup verified. M1 remains unchanged and is revalidated when test/source changes require it. M0 safety cases preserved. No expansion into actual uncertain commit resolution, concurrent role changes, external auth, E2E or G-01–G-03. Any discovered contract ambiguity is reviewed before encoding expectation. This document is a plan, not implementation or execution evidence.
+
+M2a owner approved and implemented: [review and required IDs](phase3-m2a.md). No workflow or real DB changes in this step.

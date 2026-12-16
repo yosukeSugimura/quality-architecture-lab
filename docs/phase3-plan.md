@@ -1,6 +1,6 @@
 # Phase 3 — Contract-driven verification plan
 
-Status: M0/M1 Complete / M2 Planned (2026-12-16)
+Status: M0/M1 Complete / M2a implemented, verification pending (2026-12-16)
 
 ## Goal / baseline
 
@@ -73,4 +73,4 @@ M0着手前のlab-db.tsではPool全体に対する初回identity照合後、別
 - G-01〜G-03/U-02/I-06はPhase 4へ引き渡す。UI/E-01はConditionalのまま。
 - 実行結果確認後にのみPhase 3 Completeへ更新。
 
-M0はオーナー承認のもと完了。[M0 Evidence](phase3-m0.md)を参照。M1はArtifact内の必須集合・終了コード・実行結果を照合して完了。[M1 Evidence](phase3-m1.md)を参照。M2の具体的な実装計画は[Phase 3 M2](phase3-m2.md)。M2以降とQuality Gateは未実装。
+M0はオーナー承認のもと完了。[M0 Evidence](phase3-m0.md)を参照。M1はArtifact内の必須集合・終了コード・実行結果を照合して完了。[M1 Evidence](phase3-m1.md)を参照。M2の具体的な実装計画は[Phase 3 M2](phase3-m2.md)。M2aは実装済み・実行待ち。[M2a review](phase3-m2a.md)参照。M2b/c以降とQuality Gateは未実装。

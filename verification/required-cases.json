@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "scope": "Phase 3 M1",
-  "status": "defined; execution pending",
+  "scope": "Phase 3 M1 + M2a (partial)",
+  "status": "M1 historically verified; M2a execution pending; M2b/c not defined",
   "checks": [
     {
       "id": "STATIC-TYPECHECK",
@@ -257,6 +257,156 @@
       "required": true,
       "source": "tests/unit/authorization.test.ts",
       "testName": "U01-06-object-editor unknown action object / editor"
+    },
+    {
+      "id": "I01-01-plain",
+      "guarantees": [
+        "I-01"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/http-auth.test.ts",
+      "testName": "I01-01-plain unauthenticated GET"
+    },
+    {
+      "id": "I01-01-header",
+      "guarantees": [
+        "I-01"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/http-auth.test.ts",
+      "testName": "I01-01-header unauthenticated header spoof"
+    },
+    {
+      "id": "I01-01-query",
+      "guarantees": [
+        "I-01"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/http-auth.test.ts",
+      "testName": "I01-01-query unauthenticated query spoof"
+    },
+    {
+      "id": "I01-01-body",
+      "guarantees": [
+        "I-01"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/http-auth.test.ts",
+      "testName": "I01-01-body unauthenticated body spoof"
+    },
+    {
+      "id": "I01-02-unavailable",
+      "guarantees": [
+        "I-01"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/http-auth.test.ts",
+      "testName": "I01-02-unavailable auth unavailable"
+    },
+    {
+      "id": "I01-02-throw",
+      "guarantees": [
+        "I-01"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/http-auth.test.ts",
+      "testName": "I01-02-throw auth throws without leaking detail"
+    },
+    {
+      "id": "I01-03",
+      "guarantees": [
+        "I-01"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/http-auth.test.ts",
+      "testName": "I01-03 viewer header spoof denied"
+    },
+    {
+      "id": "I01-04",
+      "guarantees": [
+        "I-01"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/http-auth.test.ts",
+      "testName": "I01-04 viewer query spoof denied"
+    },
+    {
+      "id": "I01-05",
+      "guarantees": [
+        "I-01"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/http-auth.test.ts",
+      "testName": "I01-05 viewer body spoof denied before semantic validation"
+    },
+    {
+      "id": "I03-04-read",
+      "guarantees": [
+        "I-03"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/http-auth.test.ts",
+      "testName": "I03-04-read unknown role read denied"
+    },
+    {
+      "id": "I03-04-update",
+      "guarantees": [
+        "I-03"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/http-auth.test.ts",
+      "testName": "I03-04-update unknown role update denied"
+    },
+    {
+      "id": "I05-02",
+      "guarantees": [
+        "I-05"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/failure.test.ts",
+      "testName": "I05-02 unknown commit outcome no retry"
+    },
+    {
+      "id": "I05-03-http",
+      "guarantees": [
+        "I-05"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/failure.test.ts",
+      "testName": "I05-03-http missing update outcome maps to 404"
+    },
+    {
+      "id": "I05-04-membership",
+      "guarantees": [
+        "I-05"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/failure.test.ts",
+      "testName": "I05-04-membership membership failure stops processing"
+    },
+    {
+      "id": "I05-04-read",
+      "guarantees": [
+        "I-05"
+      ],
+      "layer": "integration-http-port",
+      "required": true,
+      "source": "tests/integration/failure.test.ts",
+      "testName": "I05-04-read read failure stops processing"
     }
   ]
 }
