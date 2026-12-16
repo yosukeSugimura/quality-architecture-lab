@@ -1,6 +1,6 @@
 # Guarantee mapping
 
-Status: S-01/U-01 verified at commit 72b9922 (M1 Run #1); I-01 verified at b9a2f25 (M2a Run #1); I-03 verified with M2a/M2b evidence; I-05 partially verified; I-02/I-04 verified at afc7aec (M2b Run #1); other guarantees planned/conditional. Phase 2/M0の代表Evidenceあり。全行を正式保証済みとは扱わない。以下のIDは保証単位（Guarantee ID）の計画であり、テスト件数やCI Job IDではない。1保証単位に複数のテストが対応してよい。
+Status: S-01/U-01 verified at commit 72b9922 (M1 Run #1); I-01 verified at b9a2f25 (M2a Run #1); I-03 verified with M2a/M2b evidence; I-05 partially verified (remaining DB cases implemented, verification pending); I-02/I-04 verified at afc7aec (M2b Run #1); other guarantees planned/conditional. Phase 2/M0の代表Evidenceあり。全行を正式保証済みとは扱わない。以下のIDは保証単位（Guarantee ID）の計画であり、テスト件数やCI Job IDではない。1保証単位に複数のテストが対応してよい。
 
 | Guarantee ID | Risk | Contract | Primary layer / boundary | Evidence |
 | --- | --- | --- | --- | --- |
@@ -72,6 +72,14 @@ M2a final evidence: [Run #1](https://github.com/yosukeSugimura/quality-architect
 | I-03 | I02 permitted GET evidence; I03-01; I03-02-*; I03-03; M2a I03-04-* | tests/integration/resources.test.ts + M2a | Verified — M2a + [M2b Run #1](phase3-m2b.md) |
 | I-04 | I04-01-* through I04-08-* | tests/integration/resources.test.ts | Verified — [M2b Run #1](phase3-m2b.md) |
 
-42 required real DB child cases, parent suite is an infrastructure container, not a Case ID. M2c I-05 transaction/zero-row remains planned. See [M2b review](phase3-m2b.md).
+42 required real DB child cases, parent suite is an infrastructure container, not a Case ID. M2c I-05 transaction/zero-row implemented; execution pending. See [M2b review](phase3-m2b.md).
 
 M2b final evidence: [Run #1](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49807179989), tested commit `afc7aec7a051d3975d2b881d149aacb97e26c3ae`; 42 exact required child cases plus parent passed, artifact digest, static/runtime/cleanup and both exits verified. I-02/I-03/I-04 Verified; I-05 partial. See [M2b acceptance](phase3-m2b.md).
+
+## M2c implementation linkage
+
+| Guarantee | Required IDs | Source | Status |
+| --- | --- | --- | --- |
+| I-05 | I05-01; I05-03-db | tests/integration/database-failure.test.ts | Implemented / execution pending; combine with M2a port evidence after success |
+
+Two required child cases with layer integration-real-db-failure. Separate parent suite M2c owned transaction failure suite; not a Case ID. See [M2c review](phase3-m2c.md). Existing M1/M2a/M2b cases remain unchanged. M3 reviews full current commit evidence and migration before Phase 3 closure.

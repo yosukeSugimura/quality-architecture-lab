@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "scope": "Phase 3 M1 + M2a + M2b (partial)",
-  "status": "M1/M2a historically verified; M2b execution pending; M2c not defined",
+  "scope": "Phase 3 M1 + M2a + M2b + M2c",
+  "status": "M1/M2a/M2b historically verified; M2c execution pending; M3 review pending",
   "checks": [
     {
       "id": "STATIC-TYPECHECK",
@@ -830,6 +830,26 @@
       "required": true,
       "source": "tests/integration/resources.test.ts",
       "testName": "I04-08-invalid duplicate key last invalid"
+    },
+    {
+      "id": "I05-01",
+      "guarantees": [
+        "I-05"
+      ],
+      "layer": "integration-real-db-failure",
+      "required": true,
+      "source": "tests/integration/database-failure.test.ts",
+      "testName": "I05-01 real constraint failure rolls back and recovers"
+    },
+    {
+      "id": "I05-03-db",
+      "guarantees": [
+        "I-05"
+      ],
+      "layer": "integration-real-db-failure",
+      "required": true,
+      "source": "tests/integration/database-failure.test.ts",
+      "testName": "I05-03-db real zero row update rolls back without changes"
     }
   ]
 }

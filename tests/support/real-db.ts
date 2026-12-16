@@ -33,7 +33,7 @@ function inventory() {
   return {containers:docker("ps","-aq","--filter","label=quality.lab.owner"),volumes:docker("volume","ls","-q")};
 }
 
-export async function realDbSuite(t:TestContext) {
+export async function realDbSuite(t:TestContext, milestone:"M2b"|"M2c" = "M2b") {
   // Only run on an explicitly selected isolated, quiet Docker runner.
   const before = inventory();
   // Register inventory verification before startup, so failure before acquisition is covered.
@@ -41,7 +41,7 @@ export async function realDbSuite(t:TestContext) {
   t.after(async()=>{
     try {await db?.cleanup();}
     finally {assert.deepEqual(inventory(),before);}
-    console.log("M2b owned database cleanup and inventory verified");
+    console.log(milestone + " owned database cleanup and inventory verified");
   });
   const owned = await startDatabase();
   db = owned;
@@ -81,12 +81,12 @@ export async function realDbSuite(t:TestContext) {
     for (const [tenant_id,resource_id,name] of resources) assert.ok(state.resources.some(r=>r.tenant_id===tenant_id&&r.resource_id===resource_id&&r.name===name));
     return state;
   }
-  async function http(c:TestContext,userId:string) {
+  async function http(c:TestContext,userId:string, delegate:Repository = repo) {
     const calls:string[][] = [];
     const observed:Repository = {
-      async membership(tenant,user){calls.push(["membership",tenant,user]);return repo.membership(tenant,user);},
-      async read(tenant,id){calls.push(["read",tenant,id]);return repo.read(tenant,id);},
-      async update(tenant,id,name){calls.push(["update",tenant,id,name]);return repo.update(tenant,id,name);},
+      async membership(tenant,user){calls.push(["membership",tenant,user]);return delegate.membership(tenant,user);},
+      async read(tenant,id){calls.push(["read",tenant,id]);return delegate.read(tenant,id);},
+      async update(tenant,id,name){calls.push(["update",tenant,id,name]);return delegate.update(tenant,id,name);},
     };
     const app = server(observed,()=>{calls.push(["auth"]);return {kind:"authenticated",userId};});
     const listener = localListener(app,async()=>{});

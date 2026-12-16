@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "node --experimental-strip-types --test --test-reporter=tap tests/unit/authorization.test.ts",
     "test:integration:port": "node --experimental-strip-types --test --test-reporter=tap tests/integration/http-auth.test.ts tests/integration/failure.test.ts",
-    "test:integration:db": "node --experimental-strip-types --test --test-reporter=tap tests/integration/resources.test.ts"
+    "test:integration:db": "node --experimental-strip-types --test --test-reporter=tap tests/integration/resources.test.ts",
+    "test:integration:db-failure": "node --experimental-strip-types --test --test-reporter=tap tests/integration/database-failure.test.ts"
   },
   "dependencies": {
     "pg": "8.16.3"
