@@ -1,6 +1,6 @@
 # Guarantee mapping
 
-Status: Phase 3 Complete — S-01/U-01/I-01–I-05 verified together at e2e4cdd459bd5738b5b19a8bd964fe8639257bbe ([M3 final evidence](phase3-m3.md)). U-02/I-06 planned for Phase 4; E-01 Conditional. Guarantee IDは設計上の保証単位であり、Case数やJob IDではない。
+Status: Phase 3 Complete — S-01/U-01/I-01–I-05 verified together at e2e4cdd459bd5738b5b19a8bd964fe8639257bbe ([M3 final evidence](phase3-m3.md)). U-02 implemented / verification pending; I-06 planned; E-01 Conditional. Guarantee IDは設計上の保証単位であり、Case数やJob IDではない。
 
 | Guarantee ID | Risk | Contract | Primary layer / boundary | Evidence |
 | --- | --- | --- | --- | --- |
@@ -91,3 +91,7 @@ M3 migration review: historical product evidence preserved; duplicate Phase 2 pr
 ## M3 same-commit acceptance (current authoritative status)
 
 All seven Phase 3 guarantees Verified on `e2e4cdd459bd5738b5b19a8bd964fe8639257bbe`. [M3 final evidence](phase3-m3.md) supersedes historical partial statuses above. Product manifest: 83 cases + STATIC-TYPECHECK; safety manifest: 11 independent checks. Phase 4 U-02→G-01; I-06→G-01/G-02/G-03 are planned, not verified. [Phase 4 implementation plan](phase4-plan.md).
+
+## Phase 4 A implementation linkage
+
+U-02 → G-01: 18 required gate-unit cases in [required-gate-cases.json](../verification/required-gate-cases.json), [gate.test.ts](../tests/unit/gate.test.ts), [decision.ts](../verification/gate/decision.ts). Implemented / fixed-runtime verification pending. I-06 and G-02/G-03 remain planned. Existing Product and Safety manifests unchanged. See [A review](phase4-a.md).

@@ -4,7 +4,7 @@
 
 架空のマルチテナント型リソース管理APIを題材に、Risk / ContractからTest Strategy、CI、Evidenceまでを設計・検証する個人の技術実験です。勤務先のコード、データ、内部仕様は使用しません。
 
-**Status: Phase 2 Complete（2026-12-16） / Phase 3 Complete（2026-12-16） / Phase 4 Planned.** 同一commitの5経路でProduct 83 Case、Static 1、Safety 11の必須95項目が成功。7 Product GuaranteeのEvidenceと重複整理を確認済み。Phase 4のQuality Gate・merge制御は未実装。
+**Status: Phase 2 Complete（2026-12-16） / Phase 3 Complete（2026-12-16） / Phase 4 Milestone A implemented / verification pending.** 同一commitの5経路でProduct 83 Case、Static 1、Safety 11の必須95項目が成功。7 Product GuaranteeのEvidenceと重複整理を確認済み。Phase 4の純粋なGate判定とU-02を実装済み（検証待ち）。収集・CI統合・merge制御は未実装。
 
 ## 読む順序
 

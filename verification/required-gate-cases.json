@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "scope": "Phase 4 Milestone A — gate self-verification",
+  "cases": [
+    {
+      "id": "U02-01",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-01 exact successful set passes regardless of order"
+    },
+    {
+      "id": "U02-02",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-02 missing required result fails"
+    },
+    {
+      "id": "U02-02-empty",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-02-empty empty observations fail"
+    },
+    {
+      "id": "U02-03",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-03 duplicate result fails even when both pass"
+    },
+    {
+      "id": "U02-04",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-04 unexpected result fails without echoing unknown ID"
+    },
+    {
+      "id": "U02-04-replacement",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-04-replacement equal counts do not hide missing and unexpected"
+    },
+    {
+      "id": "U02-05-fail",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-05-fail failed result fails"
+    },
+    {
+      "id": "U02-05-skip",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-05-skip skipped result fails"
+    },
+    {
+      "id": "U02-05-cancelled",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-05-cancelled cancelled result fails"
+    },
+    {
+      "id": "U02-05-invalid",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-05-invalid invalid status fails"
+    },
+    {
+      "id": "U02-06-status",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-06-status unknown status fails without echoing value"
+    },
+    {
+      "id": "U02-06-shape",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-06-shape malformed record fails despite complete valid set"
+    },
+    {
+      "id": "U02-06-accessor",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-06-accessor accessor record rejected without invocation"
+    },
+    {
+      "id": "U02-06-container",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-06-container nonarray observations fail"
+    },
+    {
+      "id": "U02-07-empty",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-07-empty empty expected set fails"
+    },
+    {
+      "id": "U02-07-duplicate",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-07-duplicate duplicate expected ID fails"
+    },
+    {
+      "id": "U02-07-invalid",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-07-invalid malformed expected set fails"
+    },
+    {
+      "id": "U02-08",
+      "guarantees": [
+        "U-02"
+      ],
+      "layer": "gate-unit",
+      "required": true,
+      "source": "tests/unit/gate.test.ts",
+      "testName": "U02-08 multiple reasons deterministic without input mutation"
+    }
+  ]
+}
