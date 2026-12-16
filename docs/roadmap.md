@@ -1,12 +1,12 @@
 # Roadmap
 
-Status: Phase 2 pinned verification passed on previous runtime / security update rerun pending
+Status: Phase 2 Complete (2026-12-16) / Phase 3 Planned
 
 | Phase | Scope | Exit criteria | Status |
 | --- | --- | --- | --- |
 | 1 | Contract / architecture / risks / mapping / strategy / ADR | 契約の曖昧さと対象外を明示。Risk→Contract→Guarantee IDが追跡可能。設計レビューで合意 | Complete / owner accepted |
-| 2 | API・policy・repository・隔離DBの最小実装 | Contractに沿う実装、バージョン固定、ローカル起動・cleanup手順。認証境界とfixtureをレビュー | Pinned verification passed on previous runtime / security update rerun pending |
-| 3 | Static・Unit・Integration | Mappingを実テストへ接続、許可/拒否/副作用/越境を検証。実行Evidence記録。UI/E2E必要性を判断 | Not started |
+| 2 | API・policy・repository・隔離DBの最小実装 | Contractに沿う実装、バージョン固定、ローカル起動・cleanup手順。認証境界とfixtureをレビュー | Complete — [Run #3 evidence](phase2-evidence.md) |
+| 3 | Static・Unit・Integration | Mappingを実テストへ接続、許可/拒否/副作用/越境を検証。実行Evidence記録。UI/E2E必要性を判断 | Planned — [Phase 3 plan](phase3-plan.md) |
 | 4 | CI・Quality Gate・Evidence | 必須結果の成功と欠落/失敗/skipの停止を検証。runner/reportとgateの境界を確認。安全な権限とartifact | Not started |
 | 5 | Portfolio連携 | READMEから設計・実装・CI Evidenceに到達。公開情報のレビュー。未保証を明示 | Not started |
 
@@ -24,3 +24,12 @@ Status: Phase 2 pinned verification passed on previous runtime / security update
 - [x] 技術選定と認証アダプタの具体化はPhase 2に委ねる。
 
 Phaseを進める際は、既存の保証を確認し必要な差分のみ作る。完了は実装・実行・Evidenceの確認後に更新する。Phase 1の技術レビューは設計資料のみを対象とし、実装やCIの保証済みを意味しない。Phase 2では認証portの具体化、専用DBの接続前・接続後の安全条件、非superuser権限、正常・失敗時cleanupを実装・検証する。
+
+## Phase 2 acceptance (2026-12-16)
+
+- [x] 最小API・policy・repository・隔離DBの実装と責務境界レビュー。
+- [x] Node 22.24.0、PostgreSQL 16.16 digest、lockfileの固定。npm ci / audit / full typecheck 成功。
+- [x] Run #3の実DB起動、代表HTTP契約、独立SQLによる状態確認、制約違反、正常・制御された失敗時cleanup成功。
+- [x] 実行結果・未保証範囲を[Evidence](phase2-evidence.md)に記録。オーナーの完了指示に基づきPhase 2を閉じる。
+
+完了範囲は最小実装と基準となる検証経路。個別Guaranteeの全Case成功、実接続差し替え、再接続時の識別検証、起動途中の失敗・中断、対話デモ入口の実行、全volumeの残存確認は完了条件として実証済みではない。Phase 3の先行安全性レビューで対応し、未確認事項を保証済みとしない。Phase 3は計画済みで実装未着手。

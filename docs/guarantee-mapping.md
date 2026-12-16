@@ -1,6 +1,6 @@
 # Guarantee mapping
 
-Status: Planned — 現時点の既存保証はなし。全行未実装。以下のIDは保証単位（Guarantee ID）の計画であり、テスト件数やCI Job IDではない。1保証単位に複数のテストが対応してよい。
+Status: Planned — Phase 2の代表的な実行Evidenceあり。保証単位ごとの必須Case集合と検証結果は未確定であり、全行を正式保証済みとは扱わない。以下のIDは保証単位（Guarantee ID）の計画であり、テスト件数やCI Job IDではない。1保証単位に複数のテストが対応してよい。
 
 | Guarantee ID | Risk | Contract | Primary layer / boundary | Evidence |
 | --- | --- | --- | --- | --- |
@@ -36,3 +36,7 @@ RiskとContractの組ごとに、対応するGuarantee IDを以下に明記す�
 Unitで全role/action分岐を担保し、Integrationでは代表的な許可・拒否がHTTPと実DBまで正しく接続されることを確認する。同じ分岐を全件ブラウザで再検証しない。DBの条件漏れはMockだけでは検出できない。DB失敗は制御されたテスト用の失敗条件で再現する。commit結果不明の応答契約はport境界で検証し、実DBでの結果確定や並行競合の保証とは区別する。DB readbackは検証対象Repositoryと独立したSQLで行い、同じtenantId条件漏れを期待値側に持ち込まない。
 
 E-01は現時点でConditional（UI未採用）。それ以外はPhase 2〜4の予定。各Guarantee IDに実際のTest Case IDとテスト位置、結果、CI run URLを後続Phaseで追記し、実装済みと検証済みを区別する。未実行・skip・失敗の必須Test Caseを含む保証単位は保証済みと扱わない。実行単位との関係は[Test strategy](test-strategy.md)を参照。
+
+## Phase 2 evidence / Phase 3 handoff
+
+[Run #3](phase2-evidence.md) はS-01の現行型検査とI-01〜I-05の一部の代表ケースに関連する先行Evidence。正式なCase ID・必須集合との照合前のため、Guarantee statusはPlannedのまま。U-01の完全な分岐表、U-02/I-06のgate検証は未実装。既存検証を再利用・移管する方針は[Phase 3 plan](phase3-plan.md)を参照。

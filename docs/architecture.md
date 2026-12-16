@@ -31,7 +31,7 @@ DBは専用の一時環境のみ。実際のSQLと制約はIntegrationで確認�
 
 ## Technology choices
 
-TypeScript / Node.js、PostgreSQL、Vitest、GitHub Actionsを候補とする。HTTP framework、DB driver、バージョン、package managerはPhase 2で選定し固定する。DockerはローカルDBの再現性が必要な場合に使用。UI / Playwrightは条件付き。現段階では依存追加なし。
+採用済み: Node.js 22.24.0、TypeScript 5.8.3、node:http、pg 8.16.3、PostgreSQL 16.16（digest固定）、npm lockfile、Docker、GitHub Actions。詳細は[ADR 0004](decisions/0004-minimal-implementation.md)。Phase 3は既存のnode:test / node:assertを優先し、Vitest等の追加は必要性が確認された場合のみ。UI / Playwrightは条件付き。
 
 ## Dependency direction
 
