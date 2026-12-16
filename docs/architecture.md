@@ -17,7 +17,7 @@ flowchart TD
 | Component | Responsibility | Not responsible for |
 | --- | --- | --- |
 | HTTP adapter | 認証済み主体取得、入力境界、HTTP status/body変換 | DBクエリ、権限の独自判定 |
-| Authentication port | 信頼できる主体を返す | role決定 |
+| Authentication port | authenticated(userId) / unauthenticated / unavailable を返す | role決定 |
 | Use case | 所属・対象取得、判定順、更新の調整 | HTTP、SQL詳細 |
 | Authorization policy | role/actionの許否を純粋関数で判定（default deny） | DB・HTTP・I/O |
 | Repository | tenantId付き取得・更新、トランザクション | 権限方針の発明 |
@@ -25,9 +25,9 @@ flowchart TD
 
 ## Data flow
 
-主体は認証アダプタから取得する。membershipをtenantId/userIdで取得し、同じtenantIdのresourceだけを参照する。更新のWHEREにもtenantId/resourceIdを含める。更新結果が0件なら成功としない。書き込みの成功応答はcommit後。例外は内部ログと固定エラーに分離する。
+主体は認証アダプタから取得する。認証ポートが主体を返さない場合はDBへ到達させない。任意のリクエスト入力で主体やroleを上書きしない。membershipをtenantId/userIdで取得し、同じtenantIdのresourceだけを参照する。更新のWHEREにもtenantId/resourceIdを含める。更新結果が0件なら404。1件のみ更新を許可し、異常な件数はcommit前にrollbackする。書き込みの成功応答はcommit成功確認後。Repositoryは確定失敗とcommit結果不明を区別し、Use caseが結果を受け、HTTP adapterがContractの応答へ変換する。結果不明なら自動再試行せず、成功を返さない。例外は秘密情報を除いた内部ログと固定エラーに分離する。
 
-DBは専用の一時環境のみ。実際のSQLと制約はIntegrationで確認する。認証、並行権限変更、DB障害中のcommit結果不明などの限界は[Contract](product-contract.md)を参照。
+DBは専用の一時環境のみ。実際のSQLと制約はIntegrationで確認する。本番認証、並行権限変更、commit結果不明時の結果確定などの限界は[Contract](product-contract.md)を参照。
 
 ## Technology choices
 

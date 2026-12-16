@@ -16,9 +16,16 @@ Static → Unit → Integration → 必要最小限のE2E。これは重要度�
 
 | ID | Contract |
 | --- | --- |
-| G-01 | PRの必須チェック一覧を明示し、各チェックの実行結果が欠落・重複・不正・失敗・skipなら通過させない |
-| G-02 | runner終了コード、job結果、reportの読み取り可能性、当該run/commitへの紐付け、必須対象の実行を確認する。欠落時も判定が失敗する経路を検証する |
-| G-03 | 失敗したCheck ID、判定理由、run/commit、失敗箇所の記録を残す。秘密情報・認証情報・実データは含めない |
+| G-01 | PRの必須チェック一覧を明示し、正規化された必須実行結果の集合を判定する。欠落・重複・想定外・不正・失敗・skipなら通過させない（純粋な判定責務） |
+| G-02 | 収集・検証責務。runner終了コード、job結果、reportの構文・schema、当該run/commit/attemptへの紐付け、期待Test Case IDとの照合を確認し、正規化結果をG-01へ渡す。収集異常も失敗として伝播し、成功を捏造しない |
+| G-03 | 失敗したGuarantee ID / Test Case ID / Job ID（取得可能な範囲）、判定理由、run/commit/attempt、失敗箇所の記録を残す。秘密情報・認証情報・実データは含めない |
+
+## Identifier and evidence model
+
+- Guarantee ID（例: I-03）は設計上の保証単位。[Mapping](guarantee-mapping.md)が正本。
+- Test Case IDは個別の実行可能な検証に付ける安定ID。Phase 3で必須の対応表を定義し、実行結果から期待集合を逆算しない。1保証単位に複数の必須Caseがある場合は全件の成功が必要。StaticはTest Caseと区別した必須check IDを用いる。
+- Job IDは実行・収集単位。Job成功だけでGuarantee成功とはしない。Gate自身の検証をGateの自己申告だけに依存させず、独立した必須job結果を確認する。
+- 期待集合はレビュー対象の設定から取得し、対象commitのplanと照合する。計画の不正変更を防ぐレビュー方針はPhase 4で定義する。悪意あるPRが任意のコード・reportを改ざんすることへの完全な真正性保証はScope外。
 
 ## CI design (Phase 4)
 
@@ -42,4 +49,4 @@ Gate jobは依存jobの失敗・skipも評価できる条件で起動する。wo
 
 ## Safety
 
-[ADR 0003](decisions/0003-execution-safety.md)に従う。Deploy、クラウド認証、共有DB・外部APIへの書き込みなし。検証結果は実行後にのみ記載する。
+[ADR 0003](decisions/0003-execution-safety.md)に従う。Deploy、クラウド認証、共有DB・業務外部APIへの書き込みなし。専用DBの初期化前に安全条件を検証する。検証結果は実行後にのみ記載する。
