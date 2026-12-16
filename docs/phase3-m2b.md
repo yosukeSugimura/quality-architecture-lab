@@ -1,6 +1,6 @@
 # M2b — HTTP / real DB integration
 
-Status: implemented / execution verification pending (2026-12-16). M2a accepted. Scope I-02/I-03/I-04 only; M2c transaction/zero-row remains separate.
+Status: implemented / independent workflow ready / execution verification pending (2026-12-16). M2a accepted. Scope I-02/I-03/I-04 only; M2c transaction/zero-row remains separate.
 
 ## Isolation and evidence
 
@@ -20,4 +20,14 @@ Fixture uses A/B same resource ID with different names, distinct case variants, 
 
 ## Execution and migration
 
-`npm run typecheck` then `npm run test:integration:db` only on dedicated isolated Docker runner with pinned image already available. Existing Phase 2/M0 workflow and all assertions retained until formal migration review and replacement success. No new workflow, no dispatch in this change. M1/M2a historical Evidence unchanged. Actual runtime, typecheck and case results are pending. Required cases defined before execution; no automatic quality gate. M2b completion requires exact case evidence and cleanup success.
+`npm run typecheck` then `npm run test:integration:db` only on dedicated isolated Docker runner with pinned image already available. Existing Phase 2/M0 workflow and all assertions retained until formal migration review and replacement success. The authorized [M2b HTTP Real DB Integration workflow](../.github/workflows/m2b-real-db.yml) is manual, main-only and independent of M0/M1/M2a. No dispatch in this change. M1/M2a historical Evidence unchanged. Actual runtime, typecheck and case results are pending. Required cases defined before execution; no automatic quality gate. M2b completion requires exact case evidence and cleanup success.
+
+## Independent workflow / evidence review
+
+Reuse M2a's artifact design and M0's pinned local image preparation. GitHub-hosted ubuntu-24.04, contents: read, SHA-pinned actions, persist-credentials false, exact Node from .node-version, npm ci --ignore-scripts and configuration drift check. Full typecheck must succeed before Docker preparation; image is read from the existing lab-db.ts export and pulled via local unix socket, and inspected RepoDigests must include its exact SHA-256. Runtime preparation must succeed before npm run test:integration:db. Only startDatabase creates and cleans its owned container; workflow does not run arbitrary Docker commands or perform broad cleanup. No external DB, deployment, migration, secrets or cloud permissions. Registry/image downloads and CI artifact storage are allowed infrastructure traffic under ADR 0003. Existing M0 workflow retains dependency audit; no new audit step.
+
+The helper registers inventory comparison before startup to cover controlled startup failure as well as normal completion; acquired DB cleanup is still ownership-checked by existing infrastructure. Log the verified PostgreSQL version and successful cleanup/inventory check (no credentials or IDs). Fixture reset asserts actual COMMIT command before marking success. No new dependency or production source change. Forced termination or daemon outage remains outside guaranteed cleanup scope.
+
+Artifact m2b-evidence-<run_id>-<attempt> retains eight files for seven days: required-cases.json, run.json, static.log/static.exit, postgres-image.txt/image-digests.json, integration.tap/integration.exit. run.json identifies layer integration-real-db and parent suite M2b owned real database suite. Preserve actual exit codes through tee and fail on log write failure; no success conversion. If static or runtime fails, DB suite is not attempted; partial evidence is retained after successful preparation unless cancelled. Missing files are not evidence of pass. Source review matched 42 unique required child IDs with source; parent suite name is separate and not in manifest.
+
+Acceptance must independently verify archive digest, expected entries, snapshot and commit/run/attempt identity; static exit and integration exit zero, pinned image digest match, server_version_num=160016. Read nested TAP: require exactly one successful top-level parent suite named M2b owned real database suite, nested plan 1..42 and exact 42 required child names under that parent, no missing/extra/duplicate/fail/skip/cancel/todo, plus successful parent cleanup/inventory diagnostic. Node test aggregate count may include the parent (43 total); do not equate aggregate count to required cases. Other layers in the full manifest are not expected here. Job log and artifact must agree. Manual review only; automated collector/gate is Phase 4. Actual runner and cleanup execution pending.

@@ -36,22 +36,30 @@ function inventory() {
 export async function realDbSuite(t:TestContext) {
   // Only run on an explicitly selected isolated, quiet Docker runner.
   const before = inventory();
-  const db = await startDatabase();
-  t.after(async()=>{try {await db.cleanup();} finally {assert.deepEqual(inventory(),before);}});
-  const version = await db.pool.query("SHOW server_version_num");
+  // Register inventory verification before startup, so failure before acquisition is covered.
+  let db: Awaited<ReturnType<typeof startDatabase>> | undefined;
+  t.after(async()=>{
+    try {await db?.cleanup();}
+    finally {assert.deepEqual(inventory(),before);}
+    console.log("M2b owned database cleanup and inventory verified");
+  });
+  const owned = await startDatabase();
+  db = owned;
+  const version = await owned.pool.query("SHOW server_version_num");
   assert.equal(version.rows[0].server_version_num,"160016");
-  const repo = repository(db.pool);
+  console.log("PostgreSQL server_version_num=160016");
+  const repo = repository(owned.pool);
 
   async function snapshot():Promise<Snapshot> {
-    const m = await db.pool.query<Snapshot["memberships"][number]>(
+    const m = await owned.pool.query<Snapshot["memberships"][number]>(
       "SELECT tenant_id,user_id,role FROM lab.memberships ORDER BY tenant_id,user_id");
-    const r = await db.pool.query<Snapshot["resources"][number]>(
+    const r = await owned.pool.query<Snapshot["resources"][number]>(
       "SELECT tenant_id,resource_id,name FROM lab.resources ORDER BY tenant_id,resource_id");
     return {memberships:m.rows,resources:r.rows};
   }
   async function reset() {
     // Same verified physical client for the transaction; fixed lab tables only.
-    const client = await db.pool.connect();
+    const client = await owned.pool.connect();
     let committed = false;
     try {
       await client.query("BEGIN");
@@ -59,7 +67,8 @@ export async function realDbSuite(t:TestContext) {
       await client.query("DELETE FROM lab.memberships");
       for (const row of memberships) await client.query("INSERT INTO lab.memberships(tenant_id,user_id,role) VALUES ($1,$2,$3)",[...row]);
       for (const row of resources) await client.query("INSERT INTO lab.resources(tenant_id,resource_id,name) VALUES ($1,$2,$3)",[...row]);
-      await client.query("COMMIT");
+      const result = await client.query("COMMIT");
+      assert.equal(result.command,"COMMIT");
       committed = true;
     } finally {
       if (!committed) {try {await client.query("ROLLBACK");} catch {/* discard */}}
@@ -111,7 +120,7 @@ export async function realDbSuite(t:TestContext) {
     }
     return {calls,request};
   }
-  return {db,repo,snapshot,reset,http};
+  return {db:owned,repo,snapshot,reset,http};
 }
 
 export function changedOnly(before:Snapshot,tenant:string,id:string,name:string):Snapshot {
