@@ -1,6 +1,6 @@
 # Guarantee mapping
 
-Status: S-01/U-01 implemented, verification pending; remaining guarantees planned/conditional. Phase 2/M0の代表Evidenceあり。全行を正式保証済みとは扱わない。以下のIDは保証単位（Guarantee ID）の計画であり、テスト件数やCI Job IDではない。1保証単位に複数のテストが対応してよい。
+Status: S-01/U-01 verified at commit 72b9922 (M1 Run #1); remaining guarantees planned/conditional. Phase 2/M0の代表Evidenceあり。全行を正式保証済みとは扱わない。以下のIDは保証単位（Guarantee ID）の計画であり、テスト件数やCI Job IDではない。1保証単位に複数のテストが対応してよい。
 
 | Guarantee ID | Risk | Contract | Primary layer / boundary | Evidence |
 | --- | --- | --- | --- | --- |
@@ -39,13 +39,15 @@ E-01は現時点でConditional（UI未採用）。それ以外はPhase 2〜4の�
 
 ## Phase 2 evidence / Phase 3 handoff
 
-[Run #3](phase2-evidence.md) はS-01の現行型検査とI-01〜I-05の一部の代表ケースに関連する先行Evidence。正式なCase ID・必須集合との照合前のため、Guarantee statusはPlannedのまま。当時U-01の完全な分岐表は未実装だった。M1で実装済み・実行確認待ち。U-02/I-06のgate検証は未実装。既存検証を再利用・移管する方針は[Phase 3 plan](phase3-plan.md)を参照。
+[Run #3](phase2-evidence.md) はS-01の現行型検査とI-01〜I-05の一部の代表ケースに関連する先行Evidence。正式なCase ID・必須集合との照合前のため、Guarantee statusはPlannedのまま。当時U-01の完全な分岐表は未実装だった。M1で実装・必須Case照合・Artifact確認を完了。U-02/I-06のgate検証は未実装。既存検証を再利用・移管する方針は[Phase 3 plan](phase3-plan.md)を参照。
 
 ## M1 implementation linkage
 
 | Guarantee | Required ID | Source | Status |
 | --- | --- | --- | --- |
-| S-01 | STATIC-TYPECHECK | tsconfig.json, tests/static/authorization.types.ts | Implemented / verification pending |
-| U-01 | U01-01–04; U01-05/06 individual suffix IDs | tests/unit/authorization.test.ts | Implemented / verification pending |
+| S-01 | STATIC-TYPECHECK | tsconfig.json, tests/static/authorization.types.ts | Verified — [M1 Run #1](phase3-m1.md) |
+| U-01 | U01-01–04; U01-05/06 individual suffix IDs | tests/unit/authorization.test.ts | Verified — [M1 Run #1](phase3-m1.md) |
 
 The exact required set (1 static check and 24 unit cases) is in [required-cases.json](../verification/required-cases.json). Only M1 is defined in this manifest so far; do not use it as a complete Phase 3 or PR gate expectation. See [M1 review](phase3-m1.md).
+
+M1 final review: [Run #1](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49785365301), commit `72b9922fd6d9b32873af190bb285b1415b987ebf`, static 1 / unit 24 successful. Downloaded artifact identity, manifest blob, exact TAP names and exit codes independently checked. This is historical evidence for the tested commit, not a guarantee for future changes. I-01–I-05 remain planned; see [M2 plan](phase3-m2.md).

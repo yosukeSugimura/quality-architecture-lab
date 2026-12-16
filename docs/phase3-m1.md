@@ -1,6 +1,6 @@
 # Phase 3 M1 — Static / Unit
 
-Status: implemented / independent workflow ready / execution verification pending (2026-12-16).
+Status: Complete — Artifact verified / owner accepted (2026-12-16).
 
 M0 accepted using [Run #5](phase3-m0.md). M1 implements only S-01 and U-01 from the reviewed mapping. No Product source changes, dependencies, DB, HTTP or E2E execution are necessary for Unit.
 
@@ -34,4 +34,12 @@ No Docker, DB or external service is used by either verification command. npm ci
 
 The workflow retains a seven-day artifact named m1-evidence-<run_id>-<attempt> with a snapshot of required-cases.json, run.json (commit/run/attempt/job/Node), static.log/static.exit and unit.tap/unit.exit. The two verification commands preserve their exit status through tee; a log write error also fails the step. Failed runs may retain partial evidence; absence of a report is not success. Static log and TAP output contain only source/type diagnostics and synthetic policy cases, not environment dumps or credentials. Dependencies are fetched from the registry during npm ci; no new audit step (existing Phase 2 path retains dependency audit).
 
-The expected set is independent of execution. Source review matched 24 unique test names and IDs with the manifest; one STATIC-TYPECHECK entry. For M1 acceptance compare the actual TAP results to the snapshot, including exact names and absence of missing/extra/skip/fail/cancelled cases, and check static exit, job outcome and run identity. This is a manual review, not the Phase 4 machine gate. Artifact upload and the actual runner execution remain unverified until dispatch.
+The expected set is independent of execution. Source review matched 24 unique test names and IDs with the manifest; one STATIC-TYPECHECK entry. For M1 acceptance compare the actual TAP results to the snapshot, including exact names and absence of missing/extra/skip/fail/cancelled cases, and check static exit, job outcome and run identity. This is a manual review, not the Phase 4 machine gate. The final run and downloaded artifact were verified below.
+
+## Final evidence / acceptance
+
+- [M1 Run #1](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49785365301), 2026-12-16 20:24–20:25 JST, commit `72b9922fd6d9b32873af190bb285b1415b987ebf`, attempt 1, job ID 153378897362 (static-unit), all 11 reported steps successful.
+- [Artifact 16993940481](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49785365301/artifacts/16993940481), m1-evidence-49785365301-1, 2276 bytes, expires 2026-12-23. Independently downloaded ZIP SHA-256 `89a7c05f069a6b4f0110cf33c4afd7812d4132675935af21c2f3084e4ccb2981` matches GitHub metadata; CRC check passed, exactly six unique expected entries.
+- run.json matches commit/run/attempt/job and Node v22.24.0. static.exit and unit.exit both 0; static.log shows tsc --noEmit. Artifact manifest Git blob SHA-1 `03cb5076a0c87c29330e4ac3fed8004986f214e3` matches the reviewed commit; manifest SHA-256 `40112f7e66b41366608b063bdd36165afcc8365f84cd586d19c58142cb49ac7e`.
+- unit.tap SHA-256 `be4814824e4deaae5eae490a496de1a95adbdc8e5d39353ca554aed4232f6539`. TAP plan 1..24, exact 24 required names, no missing/extra/duplicate, 24 pass, 0 fail/cancelled/skipped/todo, 113.843568 ms. No skip/todo directives on case results. Job logs independently agree. npm command preamble precedes TAP; do not assume the file is a pure TAP stream for later automated ingestion.
+- Manual comparison establishes S-01 and U-01 as Verified for this commit and scope. Static 1 + Unit 24 required items pass. M1 Complete per owner instruction. DEP0040/DEP0169 warnings remain untraced; npm audit is not part of this workflow. The archive is time-limited; this record retains identity, checksums and results, not the original ZIP. No new run or application change in closure commit. Phase 4 automated collection/merge enforcement is not implemented.
