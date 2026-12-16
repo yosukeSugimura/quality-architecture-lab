@@ -4,7 +4,7 @@
 
 架空のマルチテナント型リソース管理APIを題材に、Risk / ContractからTest Strategy、CI、Evidenceまでを設計・検証する個人の技術実験です。勤務先のコード、データ、内部仕様は使用しません。
 
-**Status: Phase 2 — 初回実行検証成功・固定後の再検証待ち。** Phase 1はオーナー承認済み。テスト・CIは未実装です。以下の保証は計画であり、検証済みの実績ではありません。
+**Status: Phase 2 — 旧Runtimeの固定後検証成功・セキュリティ更新後の再検証待ち。** Phase 1は承認済み。Phase 2の独立検証は実装済み。Phase 3の保証単位テストとPhase 4のQuality Gateは未実装。
 
 ## 読む順序
 
@@ -17,7 +17,7 @@
 
 ## 実装
 
-[ローカル起動手順](docs/local-run.md) / [技術選定](docs/decisions/0004-minimal-implementation.md)
+[ローカル起動手順](docs/local-run.md) / [技術選定](docs/decisions/0004-minimal-implementation.md) / [Phase 2 Evidence](docs/phase2-evidence.md)
 
 ## 設計判断
 

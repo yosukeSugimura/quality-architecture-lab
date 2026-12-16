@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import pg from "pg";
 
 const exec = promisify(execFile);
-export const postgresImage = "postgres:16.9@sha256:ddfe3e8713e3ee5b8f286082cb12512488dfbf3f5a1ecb0b74a42e6055af0a5f";
+export const postgresImage = "postgres:16.16@sha256:dd87c419ad69e8562b03fd781b009f1c3c8bc23e01aa3b95621b7397385691f8";
 const db = "quality_lab";
 const role = "lab_app";
 const docker = async (...args: string[]) => {

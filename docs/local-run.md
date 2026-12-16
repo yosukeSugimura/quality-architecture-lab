@@ -1,8 +1,8 @@
 # Local lab
 
-Status: 初回GitHub Actions検証成功 / 固定後の再検証待ち
+Status: 固定後の検証成功（旧Runtime） / セキュリティ更新後の再検証待ち
 
-前提: Node.js 22.16.0、npm、ローカルDocker daemon（Unix socket /var/run/docker.sock）。Dockerが利用できない環境ではDBを代替した成功扱いにしない。リモートDocker、共有DB、DATABASE_URLを使わない。
+前提: Node.js 22.24.0、npm、ローカルDocker daemon（Unix socket /var/run/docker.sock）。Dockerが利用できない環境ではDBを代替した成功扱いにしない。リモートDocker、共有DB、DATABASE_URLを使わない。
 
 ```sh
 npm ci --ignore-scripts
@@ -10,7 +10,7 @@ npm run typecheck
 npm start
 ```
 
-初回は依存取得・Dockerイメージ取得が発生し得る。package-lock.jsonとPostgreSQLイメージdigestを固定。npm ciでlockfileを再生成しない。固定後の再実行結果は未確認。
+初回は依存取得・Dockerイメージ取得が発生し得る。package-lock.jsonとPostgreSQLイメージdigestを固定。npm ciでlockfileを再生成しない。旧Runtimeの固定後の再実行は成功。更新後は未実行。
 
 対話端末に表示されたloopback URLとviewer/editorの一時Bearer tokenを使用する。実際の値はローカルだけに留め、ログ・CI artifact・commitに含めない。
 
@@ -25,7 +25,8 @@ fixture: tenant a: viewer/editor、resource same=Alpha。tenant b: other、same=
 
 - ソース実装: あり。
 - 初回Runのnpm ci・full typecheck・実PostgreSQL・SQL動作・正常/制御された失敗時cleanup: 成功。
-- 固定後の再実行とnpm audit: 未実施。
+- 固定後の再実行とnpm audit: Run #2成功（旧Runtime、0 vulnerabilities）。
+- Node.js 22.24.0 / PostgreSQL 16.16への更新後の検証: 未実施。
 - 全Guarantee IDの実テスト・Quality Gate: 未実装。
 
 ## Phase 2 独立検証Workflow

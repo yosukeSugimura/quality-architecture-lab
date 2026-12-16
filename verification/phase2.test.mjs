@@ -38,6 +38,9 @@ test("real database startup, HTTP boundaries, isolation and normal cleanup", asy
   const db = await startDatabase();
   const app = server(repository(db.pool), auth);
   try {
+    const version = await db.pool.query("SHOW server_version_num");
+    assert.equal(version.rows[0].server_version_num, "160016");
+    console.log("PostgreSQL server_version_num=160016");
     app.listen(0, "127.0.0.1");
     await once(app,"listening");
     const url = "http://127.0.0.1:" + app.address().port;
