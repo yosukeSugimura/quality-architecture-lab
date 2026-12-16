@@ -1,6 +1,6 @@
 # Phase 3 — Contract-driven verification plan
 
-Status: M0/M1 Complete / M2a Complete / M2b Complete / M2c implemented, verification pending (2026-12-16)
+Status: M0/M1 Complete / M2a Complete / M2b Complete / M2c Complete / M3 review in progress (2026-12-16)
 
 ## Goal / baseline
 
@@ -73,4 +73,4 @@ M0着手前のlab-db.tsではPool全体に対する初回identity照合後、別
 - G-01〜G-03/U-02/I-06はPhase 4へ引き渡す。UI/E-01はConditionalのまま。
 - 実行結果確認後にのみPhase 3 Completeへ更新。
 
-M0はオーナー承認のもと完了。[M0 Evidence](phase3-m0.md)を参照。M1はArtifact内の必須集合・終了コード・実行結果を照合して完了。[M1 Evidence](phase3-m1.md)を参照。M2の具体的な実装計画は[Phase 3 M2](phase3-m2.md)。M2aは必須Case・Artifact照合を完了。[M2a Evidence](phase3-m2a.md)参照。M2bは必須Case・親Suite・Runtime・CleanupのArtifact照合を完了。[M2b Evidence](phase3-m2b.md)参照。M2cは実装済み・検証待ち。[M2c review](phase3-m2c.md)参照。M3とQuality Gateは未着手。
+M0はオーナー承認のもと完了。[M0 Evidence](phase3-m0.md)を参照。M1はArtifact内の必須集合・終了コード・実行結果を照合して完了。[M1 Evidence](phase3-m1.md)を参照。M2の具体的な実装計画は[Phase 3 M2](phase3-m2.md)。M2aは必須Case・Artifact照合を完了。[M2a Evidence](phase3-m2a.md)参照。M2bは必須Case・親Suite・Runtime・CleanupのArtifact照合を完了。[M2b Evidence](phase3-m2b.md)参照。M2cは必須Case・親Suite・Runtime・CleanupのArtifact照合を完了。[M2c Evidence](phase3-m2c.md)参照。M3の全体検証・移管レビューは進行中。Quality Gateは未着手。
