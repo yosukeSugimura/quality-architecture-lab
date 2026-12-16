@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "scope": "M0 infrastructure safety; separate from product Guarantee IDs",
+  "cases": [
+    {
+      "id": "M0-09",
+      "required": true,
+      "source": "verification/safety.test.mjs",
+      "testName": "M0-09 connection binding and identity validators fail closed"
+    },
+    {
+      "id": "M0-10",
+      "required": true,
+      "source": "verification/safety.test.mjs",
+      "testName": "M0-10 real database startup, physical replacement and normal cleanup"
+    },
+    {
+      "id": "M0-11",
+      "required": true,
+      "source": "verification/safety.test.mjs",
+      "testName": "M0-11 cleanup after controlled failure in an owned DB scope"
+    },
+    {
+      "id": "M0-01",
+      "required": true,
+      "source": "verification/safety.test.mjs",
+      "testName": "M0-01 each physical checkout verified; mismatch never executes caller SQL"
+    },
+    {
+      "id": "M0-02",
+      "required": true,
+      "source": "verification/safety.test.mjs",
+      "testName": "M0-02 ambient connection settings and ownership mismatch rejected"
+    },
+    {
+      "id": "M0-03",
+      "required": true,
+      "source": "verification/safety.test.mjs",
+      "testName": "M0-03 pre-aborted start and ambient config do not create resources"
+    },
+    {
+      "id": "M0-04",
+      "required": true,
+      "source": "verification/safety.test.mjs",
+      "testName": "M0-04 cleanup rejects mismatched ownership before removal"
+    },
+    {
+      "id": "M0-05",
+      "required": true,
+      "source": "verification/safety.test.mjs",
+      "testName": "M0-05 startup failure after owned container creation cleans resources"
+    },
+    {
+      "id": "M0-06",
+      "required": true,
+      "source": "verification/safety.test.mjs",
+      "testName": "M0-06 abort after bootstrap prevents fixture stage and cleans resources"
+    },
+    {
+      "id": "M0-07",
+      "required": true,
+      "source": "verification/safety.test.mjs",
+      "testName": "M0-07 abort after identity check prevents fixture and cleans resources"
+    },
+    {
+      "id": "M0-08",
+      "required": true,
+      "source": "verification/safety.test.mjs",
+      "testName": "M0-08 listener stop during startup closes loopback and cleans once"
+    }
+  ]
+}

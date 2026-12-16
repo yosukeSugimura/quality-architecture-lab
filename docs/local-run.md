@@ -21,16 +21,17 @@ curl -X PATCH -H "Authorization: Bearer $EDITOR_TOKEN" -H 'Content-Type: applica
 
 fixture: tenant a: viewer/editor、resource same=Alpha。tenant b: other、same=Beta、only-b=Only B。期待するContractはproduct-contract.mdを参照。Ctrl-CまたはSIGTERMで自身のコンテナとvolumeのみcleanupする。SIGKILLやdaemon障害時はcleanupを保証しない。残存時は docker ps -a で対象名と quality.lab.owner label を個別に確認し、所有するIDのみ削除する。共有環境で実行しない。
 
-## 検証状態
+## 現行の検証経路
 
-- ソース実装: あり。
-- 初回Runのnpm ci・full typecheck・実PostgreSQL・SQL動作・正常/制御された失敗時cleanup: 成功。
-- 固定後の再実行とnpm audit: Run #2成功（旧Runtime、0 vulnerabilities）。
-- Node.js 22.24.0 / PostgreSQL 16.16への更新後の検証: Run #3成功（3/3、npm audit 0件）。
-- 全Guarantee IDの実テスト・Quality Gate: 未実装。
+Phase 2およびM0〜M2cの各milestoneの実行Evidenceは記録済み。[M3](phase3-m3.md)の同一commit検証は未実施。Quality GateはPhase 4。対話デモの実端末起動は未検証。
 
-## Phase 2 独立検証Workflow
+| Scope | Command | Workflow |
+| --- | --- | --- |
+| Static | npm run typecheck | [M1 Static and Unit](../.github/workflows/m1-static-unit.yml) |
+| Unit | npm run test:unit | M1 |
+| HTTP / Port | npm run test:integration:port | [M2a](../.github/workflows/m2a-http-port.yml) |
+| HTTP / Real DB | npm run test:integration:db | [M2b](../.github/workflows/m2b-real-db.yml) |
+| Transaction / Failure | npm run test:integration:db-failure | [M2c](../.github/workflows/m2c-db-failure.yml) |
+| Infrastructure safety | node --experimental-strip-types --test --test-reporter=tap verification/safety.test.mjs | [M0 Safety Verification](../.github/workflows/phase2-verification.yml) |
 
-[Phase 2 verification](../.github/workflows/phase2-verification.yml) はmainからの手動起動専用。GitHub-hosted Ubuntu runner上で依存解決・型検査・実DBのHTTP確認・接続条件の拒否・正常/制御された失敗後のCleanupを検証する。固定済みlockfileのみをnpm ciで使用し、npm audit（moderate以上で失敗）を実施する。lockfile欠落・不一致は失敗とし、自動生成しない。自動push、Deploy、共有環境接続、secrets参照はない。DBの起動経路はローカルと同じであり、追加のservice containerは使わない。
-
-[検証コード](../verification/phase2.test.mjs) はPhase 2の起動確認に限定する。実接続先の差し替え、強制終了、起動途中の障害、commit結果不明、全Guarantee IDの網羅、merge制御は未検証。最終検証結果と未保証範囲は[Phase 2 Evidence](phase2-evidence.md)を参照。
+Static/Unit/HTTP PortはDocker不要。実DB/safetyは専用の静かなローカルDocker runnerまたはGitHub-hosted runnerに限定。共有Docker環境ではinventory比較も実行しない。実DB系のローカル選択実行前に固定imageの取得・digest確認が必要。npm auditはM0経路で維持する。旧Phase 2 workflowのファイル名は歴史的URLを保つため維持し、表示名と実行対象だけ更新した。旧検証の実行結果は[Phase 2 Evidence](phase2-evidence.md)と[M0 Evidence](phase3-m0.md)参照。現在の手動workflowはmainのみ、contents: read、Deploy/共有DB/secretsなし。詳細な全体検証手順は[M3](phase3-m3.md)。

@@ -1,4 +1,4 @@
-name: Phase 2 verification
+name: M0 Safety Verification
 on:
   workflow_dispatch:
 
@@ -6,10 +6,13 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  safety:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -21,29 +24,69 @@ jobs:
           node-version-file: .node-version
       - name: Install locked dependencies
         run: |
-          node --version
           test "$(node --version)" = "v$(cat .node-version)"
+          node --version
           npm --version
-          test -f package-lock.json
           npm ci --ignore-scripts --no-audit --no-fund
           git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Prepare evidence
+        id: evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/m0-evidence"
+          cp verification/required-safety-cases.json "$RUNNER_TEMP/m0-evidence/required-safety-cases.json"
+          cp package-lock.json "$RUNNER_TEMP/m0-evidence/package-lock.json"
+          node --input-type=module -e '
+            import {writeFileSync} from "node:fs";
+            const {GITHUB_SHA, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_JOB, RUNNER_TEMP} = process.env;
+            writeFileSync(RUNNER_TEMP + "/m0-evidence/run.json", JSON.stringify({
+              commit: GITHUB_SHA, runId: GITHUB_RUN_ID, attempt: GITHUB_RUN_ATTEMPT,
+              job: GITHUB_JOB, node: process.version,
+              layer: "infrastructure-safety", staticCheck: "STATIC-TYPECHECK"
+            }, null, 2) + "\n");
+          '
+      - name: STATIC-TYPECHECK
+        id: static
+        run: |
+          set +e
+          npm run typecheck 2>&1 | tee "$RUNNER_TEMP/m0-evidence/static.log"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/m0-evidence/static.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
       - name: Audit locked npm dependencies
         run: npm audit --package-lock-only --audit-level=moderate --registry=https://registry.npmjs.org
-      - name: Full typecheck
-        run: npm run typecheck
-      - name: Verify local Docker runtime
+      - name: Verify pinned local Docker image
+        id: runtime
         run: |
           docker --host unix:///var/run/docker.sock version
           image="$(node --experimental-strip-types --input-type=module -e 'import {postgresImage} from "./src/infrastructure/lab-db.ts"; console.log(postgresImage)')"
+          printf '%s\n' "$image" > "$RUNNER_TEMP/m0-evidence/postgres-image.txt"
           docker --host unix:///var/run/docker.sock pull "$image"
-          docker --host unix:///var/run/docker.sock image inspect --format '{{json .RepoDigests}}' "$image"
-      - name: Verify isolated PostgreSQL and HTTP
-        run: node --experimental-strip-types --test verification/phase2.test.mjs
-      - name: Retain verified dependency lockfile
-        if: ${{ !cancelled() && hashFiles('package-lock.json') != '' }}
+          docker --host unix:///var/run/docker.sock image inspect --format '{{json .RepoDigests}}' "$image" > "$RUNNER_TEMP/m0-evidence/image-digests.json"
+          node --input-type=module -e '
+            import {readFileSync} from "node:fs";
+            const dir = process.env.RUNNER_TEMP + "/m0-evidence/";
+            const image = readFileSync(dir + "postgres-image.txt", "utf8").trim();
+            const digest = image.split("@")[1];
+            const digests = JSON.parse(readFileSync(dir + "image-digests.json", "utf8"));
+            if (!/^sha256:[a-f0-9]{64}$/.test(digest ?? "") || !Array.isArray(digests) || !digests.some(value => typeof value === "string" && value.endsWith("@" + digest))) throw new Error("pinned image digest mismatch");
+            console.log("Pinned image digest verified: " + digest);
+          '
+      - name: Infrastructure Safety
+        id: integration
+        if: ${{ success() && steps.runtime.outcome == 'success' }}
+        run: |
+          set +e
+          node --experimental-strip-types --test --test-reporter=tap verification/safety.test.mjs 2>&1 | tee "$RUNNER_TEMP/m0-evidence/safety.tap"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/m0-evidence/safety.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: Retain M0 execution evidence
+        if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: phase2-lockfile
-          path: package-lock.json
+          name: m0-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/m0-evidence/
           if-no-files-found: error
           retention-days: 7

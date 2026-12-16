@@ -4,7 +4,7 @@
 
 架空のマルチテナント型リソース管理APIを題材に、Risk / ContractからTest Strategy、CI、Evidenceまでを設計・検証する個人の技術実験です。勤務先のコード、データ、内部仕様は使用しません。
 
-**Status: Phase 2 Complete（2026-12-16） / Phase 3 M0 Complete / M1 Complete / M2a Complete / M2b Complete / M2c Complete / M3 review in progress.** 最小実装と固定Runtimeでの代表的な実DB検証は成功。Phase 3のStatic/Unitは必須Case照合とArtifact検証まで完了。HTTP/Port Integrationは必須Case照合・Artifact確認まで完了、実DB IntegrationのI-02/I-03/I-04はEvidence照合まで完了、I-05の実DB Failure PathもEvidence照合まで完了、同一commitの全体検証・重複整理はM3で実施、Phase 4のQuality Gateは未実装。全Contractの保証済みを意味しない。
+**Status: Phase 2 Complete（2026-12-16） / Phase 3 M0 Complete / M1 Complete / M2a Complete / M2b Complete / M2c Complete / M3 migration implemented / same-commit verification pending.** 最小実装と固定Runtimeでの代表的な実DB検証は成功。Phase 3のStatic/Unitは必須Case照合とArtifact検証まで完了。HTTP/Port Integrationは必須Case照合・Artifact確認まで完了、実DB IntegrationのI-02/I-03/I-04はEvidence照合まで完了、I-05の実DB Failure PathもEvidence照合まで完了、重複整理は実装済み、同一commitの全体検証はM3で実行待ち、Phase 4のQuality Gateは未実装。全Contractの保証済みを意味しない。
 
 ## 読む順序
 
@@ -16,6 +16,7 @@
 6. [Roadmap](docs/roadmap.md) — 実装順序と完了条件
 7. [Phase 3 plan](docs/phase3-plan.md) — 保証単位を実行可能なテストへ接続する計画
 8. [M1 Evidence](docs/phase3-m1.md) / [M2 plan](docs/phase3-m2.md)
+9. [M3 migration / full verification](docs/phase3-m3.md)
 
 ## 実装
 
