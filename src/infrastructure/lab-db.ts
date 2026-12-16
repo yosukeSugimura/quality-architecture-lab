@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import pg from "pg";
 
 const exec = promisify(execFile);
-const image = "postgres:16.9";
+export const postgresImage = "postgres:16.9@sha256:ddfe3e8713e3ee5b8f286082cb12512488dfbf3f5a1ecb0b74a42e6055af0a5f";
 const db = "quality_lab";
 const role = "lab_app";
 const docker = async (...args: string[]) => {
@@ -58,7 +58,7 @@ export async function startDatabase(signal?: AbortSignal) {
     signal?.throwIfAborted();
     container = await docker("run","-d","--name",name,"--label","quality.lab.owner="+owner,
       "--publish","127.0.0.1::5432","--env","POSTGRES_DB="+db,
-      "--env","POSTGRES_PASSWORD="+adminPassword,image);
+      "--env","POSTGRES_PASSWORD="+adminPassword,postgresImage);
     signal?.throwIfAborted();
     if (!/^[a-f0-9]{64}$/.test(container)) throw new Error("invalid container identity");
     const binding = await docker("port",container,"5432/tcp");
