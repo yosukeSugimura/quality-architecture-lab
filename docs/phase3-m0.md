@@ -1,6 +1,6 @@
 # Phase 3 M0 — Safety / Existing Coverage
 
-Status: Run #4 passed / remaining failure-path implementation added, execution pending. Owner approved M0, 2026-12-16.
+Status: Complete (2026-12-16) — Run #5 verified and owner accepted. Owner approved M0, 2026-12-16.
 
 ## Existing coverage inventory
 
@@ -40,7 +40,7 @@ No new product tests in M0; existing assertions remain unchanged except syntheti
 
 ## Remaining failure-path implementation
 
-| Case | Boundary | Expected evidence (not yet run) |
+| Case | Boundary | Expected evidence (verified by Run #5) |
 | --- | --- | --- |
 | existing real DB test extension | actual pool checkout | discard first physical client, new backend PID, guarded query returns same fixture |
 | M0-04 | actual removal authorization helper | mismatched label/ID never calls injected remover; matching identity invokes it once |
@@ -51,8 +51,16 @@ No new product tests in M0; existing assertions remain unchanged except syntheti
 
 The checkpoint seam accepts only stage names; no host/port/credentials/command replacement. The same verified client is used for fixture SQL, with cancellation checked immediately before it. The removal callback test is side-effect-free and uses the production authorization helper. No mismatched real container is created, relabeled or removed. The listener helper is shared with the interactive entrypoint; the test invokes the actual helper, not an OS signal to the interactive process. No credentials are printed.
 
-## Review / pending
+## Review / verification
 
-Existing manual Phase 2 verification workflow runs the expanded file without workflow changes, main only, contents:read, no Deploy/secrets/shared DB. Expected 11 top-level tests (6 existing + 5), with actual replacement assertion inside existing DB test. Run new commit for full typecheck and runtime evidence. M0 remains open until verification. No new product Guarantee claims.
+Existing manual Phase 2 verification workflow runs the expanded file without workflow changes, main only, contents:read, no Deploy/secrets/shared DB. Run #5 executed 11 top-level tests, including the actual replacement assertion inside the existing DB test. M0 accepted within the defined safety scope. No new product Guarantee claims.
 
-Limits: checkpoint injection is at deterministic stage boundaries, not an interrupted Docker command or network partition. Actual adversarial endpoint substitution, OS signal delivery to the interactive process, Docker run timeout/create race, forced kill and daemon failure are not demonstrated. The removal test establishes the shared authorization boundary, not Docker behavior on a foreign resource. Whole-daemon volume inventory is only meaningful on dedicated quiet runner; do not use on shared Docker. A malicious process controlling Docker/socket or arbitrary code is outside lab threat model. No broad cleanup. M1/M2 not started.
+Limits: checkpoint injection is at deterministic stage boundaries, not an interrupted Docker command or network partition. Actual adversarial endpoint substitution, OS signal delivery to the interactive process, Docker run timeout/create race, forced kill and daemon failure are not demonstrated. The removal test establishes the shared authorization boundary, not Docker behavior on a foreign resource. Whole-daemon volume inventory is only meaningful on dedicated quiet runner; do not use on shared Docker. A malicious process controlling Docker/socket or arbitrary code is outside lab threat model. No broad cleanup. M1 implementation begins after acceptance; M2 not started.
+
+## Run #5 / final acceptance
+
+- [Run #5](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/49782766284), 2026-12-16 20:10 JST, commit `50c9085cad36be1afbd51a1271017ab710c629c2`, job `153369998422`, attempt 1. All 12 reported steps succeeded.
+- Node 22.24.0; PostgreSQL server_version_num=160016; pinned image digest matched; npm ci, npm audit 0 vulnerabilities and full typecheck succeeded.
+- TAP: 11 tests, 11 pass, 0 fail/cancelled/skipped, 9878.871289 ms. Existing baseline, M0-01–08 and real physical replacement assertion passed. Container/volume inventories matched in tested scenarios.
+- Artifact 16993166128, ZIP SHA-256 `61de78ca2497d89aa940f567ffea3f2671181b09954553d4aa075d243afd64b4` (GitHub metadata; archive not independently downloaded). DEP0040/DEP0169 warnings remain, not traced.
+- Owner approved closure; M0 Complete. Actual mismatched endpoints, mid-command daemon interruption and OS signal delivery remain unverified as described above. M0 is not a production-security certification. M1 does not require DB access.

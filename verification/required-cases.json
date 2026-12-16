@@ -1,0 +1,262 @@
+{
+  "schemaVersion": 1,
+  "scope": "Phase 3 M1",
+  "status": "defined; execution pending",
+  "checks": [
+    {
+      "id": "STATIC-TYPECHECK",
+      "guarantees": [
+        "S-01"
+      ],
+      "layer": "static",
+      "required": true,
+      "source": [
+        "tsconfig.json",
+        "tests/static/authorization.types.ts"
+      ],
+      "command": "npm run typecheck"
+    }
+  ],
+  "cases": [
+    {
+      "id": "U01-01",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-01 viewer read"
+    },
+    {
+      "id": "U01-02",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-02 viewer update"
+    },
+    {
+      "id": "U01-03",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-03 editor read"
+    },
+    {
+      "id": "U01-04",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-04 editor update"
+    },
+    {
+      "id": "U01-05-string-read",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-05-string-read unknown role string / read"
+    },
+    {
+      "id": "U01-05-string-update",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-05-string-update unknown role string / update"
+    },
+    {
+      "id": "U01-06-string-viewer",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-06-string-viewer unknown action string / viewer"
+    },
+    {
+      "id": "U01-06-string-editor",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-06-string-editor unknown action string / editor"
+    },
+    {
+      "id": "U01-05-null-read",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-05-null-read unknown role null / read"
+    },
+    {
+      "id": "U01-05-null-update",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-05-null-update unknown role null / update"
+    },
+    {
+      "id": "U01-06-null-viewer",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-06-null-viewer unknown action null / viewer"
+    },
+    {
+      "id": "U01-06-null-editor",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-06-null-editor unknown action null / editor"
+    },
+    {
+      "id": "U01-05-undefined-read",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-05-undefined-read unknown role undefined / read"
+    },
+    {
+      "id": "U01-05-undefined-update",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-05-undefined-update unknown role undefined / update"
+    },
+    {
+      "id": "U01-06-undefined-viewer",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-06-undefined-viewer unknown action undefined / viewer"
+    },
+    {
+      "id": "U01-06-undefined-editor",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-06-undefined-editor unknown action undefined / editor"
+    },
+    {
+      "id": "U01-05-number-read",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-05-number-read unknown role number / read"
+    },
+    {
+      "id": "U01-05-number-update",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-05-number-update unknown role number / update"
+    },
+    {
+      "id": "U01-06-number-viewer",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-06-number-viewer unknown action number / viewer"
+    },
+    {
+      "id": "U01-06-number-editor",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-06-number-editor unknown action number / editor"
+    },
+    {
+      "id": "U01-05-object-read",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-05-object-read unknown role object / read"
+    },
+    {
+      "id": "U01-05-object-update",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-05-object-update unknown role object / update"
+    },
+    {
+      "id": "U01-06-object-viewer",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-06-object-viewer unknown action object / viewer"
+    },
+    {
+      "id": "U01-06-object-editor",
+      "guarantees": [
+        "U-01"
+      ],
+      "layer": "unit",
+      "required": true,
+      "source": "tests/unit/authorization.test.ts",
+      "testName": "U01-06-object-editor unknown action object / editor"
+    }
+  ]
+}

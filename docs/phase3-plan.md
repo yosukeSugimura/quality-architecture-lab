@@ -1,6 +1,6 @@
 # Phase 3 — Contract-driven verification plan
 
-Status: M0 Run #4 passed / remaining failure-path verification pending (2026-12-16)
+Status: M0 Complete / M1 implemented, verification pending (2026-12-16)
 
 ## Goal / baseline
 
@@ -19,7 +19,7 @@ U-02 / I-06、G-01〜G-03のgate実装・PR required check・取消時のmerge�
 
 ## M0: Safety prerequisite
 
-現行lab-db.tsはPool全体に対する初回identity照合後、別のpool.query/connectで処理する。接続が置換された際の再照合は未実装。ADR 0003のwrite前条件に照らし、取得した物理clientごとにread-only照合を行うか、検証済み専用clientに処理を限定する最小方式を比較・実装する。PGOPTIONS等のambient設定混入を拒否または除外し、任意URL/remote Dockerを新たに許可しない。PGの認証情報をログへ出さない。
+M0着手前のlab-db.tsではPool全体に対する初回identity照合後、別のpool.query/connectで処理していた。M0で各checkoutの照合に変更し、Run #5で代表経路を検証済み。ADR 0003のwrite前条件に照らし、取得した物理clientごとにread-only照合を行うか、検証済み専用clientに処理を限定する最小方式を比較・実装する。PGOPTIONS等のambient設定混入を拒否または除外し、任意URL/remote Dockerを新たに許可しない。PGの認証情報をログへ出さない。
 
 検証はテスト所有の隔離コンテナまたは副作用なしの注入境界だけを使用し、実際の共有DB・外部ホストに接続しない。接続条件/identity不一致時にfixtureや更新へ到達しないこと、再接続・起動途中の制御された失敗・abort・所有不一致時のcleanup拒否を確認する。削除対象は所有確認済みIDのみ。コンテナ/volumeの残存を独立確認する。対話デモ入口のlisten/abort競合をレビューし、必要な修正に限定する。強制kill/daemon故障による回収不能は未保証として残す。上記はProduct Contractを変更せず、運用安全性の先行条件として扱う。
 
@@ -73,4 +73,4 @@ U-02 / I-06、G-01〜G-03のgate実装・PR required check・取消時のmerge�
 - G-01〜G-03/U-02/I-06はPhase 4へ引き渡す。UI/E-01はConditionalのまま。
 - 実行結果確認後にのみPhase 3 Completeへ更新。
 
-オーナーはM0着手を承認済み。M0の実装・棚卸しは[Phase 3 M0 review](phase3-m0.md)を参照。M1以降のCase manifest・Product Test・Quality Gateは未実装。
+M0はオーナー承認のもと完了。[M0 Evidence](phase3-m0.md)を参照。M1のCase manifest・Static/Unitを実装済み、実行確認待ち。[M1 review](phase3-m1.md)を参照。M2以降とQuality Gateは未実装。
