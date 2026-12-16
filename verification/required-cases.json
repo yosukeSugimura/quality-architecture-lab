@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "scope": "Phase 3 M1 + M2a (partial)",
-  "status": "M1 historically verified; M2a execution pending; M2b/c not defined",
+  "scope": "Phase 3 M1 + M2a + M2b (partial)",
+  "status": "M1/M2a historically verified; M2b execution pending; M2c not defined",
   "checks": [
     {
       "id": "STATIC-TYPECHECK",
@@ -407,6 +407,429 @@
       "required": true,
       "source": "tests/integration/failure.test.ts",
       "testName": "I05-04-read read failure stops processing"
+    },
+    {
+      "id": "I02-01-viewer-a",
+      "guarantees": [
+        "I-02",
+        "I-03"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I02-01-viewer-a viewer A reads Alpha"
+    },
+    {
+      "id": "I02-01-editor-a",
+      "guarantees": [
+        "I-02",
+        "I-03"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I02-01-editor-a editor A reads Alpha"
+    },
+    {
+      "id": "I02-02-editor-b",
+      "guarantees": [
+        "I-02",
+        "I-03"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I02-02-editor-b editor B reads Beta"
+    },
+    {
+      "id": "I02-03",
+      "guarantees": [
+        "I-02"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I02-03 nonmember GET returns identical 404"
+    },
+    {
+      "id": "I02-04",
+      "guarantees": [
+        "I-02"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I02-04 nonmember PATCH returns identical 404"
+    },
+    {
+      "id": "I02-05",
+      "guarantees": [
+        "I-02"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I02-05 other-tenant-only GET returns identical 404"
+    },
+    {
+      "id": "I02-06",
+      "guarantees": [
+        "I-02"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I02-06 other-tenant-only PATCH returns identical 404"
+    },
+    {
+      "id": "I03-01",
+      "guarantees": [
+        "I-03"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I03-01 editor normalized update only target row"
+    },
+    {
+      "id": "I03-02-viewer",
+      "guarantees": [
+        "I-03"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I03-02-viewer viewer role denies update in a"
+    },
+    {
+      "id": "I03-02-cross-role",
+      "guarantees": [
+        "I-03"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I03-02-cross-role viewer role denies update in b"
+    },
+    {
+      "id": "I03-03",
+      "guarantees": [
+        "I-03"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I03-03 database rejects unknown role"
+    },
+    {
+      "id": "I04-01-tenant-empty",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-01-tenant-empty invalid tenant empty"
+    },
+    {
+      "id": "I04-01-resource-empty",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-01-resource-empty invalid resource empty"
+    },
+    {
+      "id": "I04-01-tenant-long",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-01-tenant-long invalid tenant long"
+    },
+    {
+      "id": "I04-01-resource-long",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-01-resource-long invalid resource long"
+    },
+    {
+      "id": "I04-01-tenant-unicode",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-01-tenant-unicode invalid tenant unicode"
+    },
+    {
+      "id": "I04-01-resource-unicode",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-01-resource-unicode invalid resource unicode"
+    },
+    {
+      "id": "I04-01-tenant-slash",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-01-tenant-slash invalid tenant slash"
+    },
+    {
+      "id": "I04-01-resource-slash",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-01-resource-slash invalid resource slash"
+    },
+    {
+      "id": "I04-01-tenant-newline",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-01-tenant-newline invalid tenant newline"
+    },
+    {
+      "id": "I04-01-resource-newline",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-01-resource-newline invalid resource newline"
+    },
+    {
+      "id": "I04-01-tenant-escape",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-01-tenant-escape invalid tenant escape"
+    },
+    {
+      "id": "I04-01-resource-escape",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-01-resource-escape invalid resource escape"
+    },
+    {
+      "id": "I04-02-short",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-02-short one-character tenant and resource"
+    },
+    {
+      "id": "I04-02-long-resource",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-02-long-resource 64-character resource"
+    },
+    {
+      "id": "I04-02-long-tenant",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-02-long-tenant 64-character tenant"
+    },
+    {
+      "id": "I04-02-case",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-02-case case-sensitive resource"
+    },
+    {
+      "id": "I04-03-null",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-03-null invalid body null"
+    },
+    {
+      "id": "I04-03-array",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-03-array invalid body array"
+    },
+    {
+      "id": "I04-03-missing",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-03-missing invalid body missing"
+    },
+    {
+      "id": "I04-03-type",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-03-type invalid body type"
+    },
+    {
+      "id": "I04-03-unknown",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-03-unknown invalid body unknown"
+    },
+    {
+      "id": "I04-04-empty",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-04-empty trimmed empty name"
+    },
+    {
+      "id": "I04-04-long",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-04-long 101 codepoint name"
+    },
+    {
+      "id": "I04-04-one",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-04-one one codepoint name"
+    },
+    {
+      "id": "I04-04-hundred",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-04-hundred 100 codepoint name"
+    },
+    {
+      "id": "I04-05-nul",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-05-nul NUL rejected"
+    },
+    {
+      "id": "I04-05-surrogate",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-05-surrogate isolated surrogate rejected"
+    },
+    {
+      "id": "I04-06",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-06 malformed JSON before auth"
+    },
+    {
+      "id": "I04-07",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-07 non JSON content type before auth"
+    },
+    {
+      "id": "I04-08-valid",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-08-valid duplicate key last valid"
+    },
+    {
+      "id": "I04-08-invalid",
+      "guarantees": [
+        "I-04"
+      ],
+      "layer": "integration-real-db",
+      "required": true,
+      "source": "tests/integration/resources.test.ts",
+      "testName": "I04-08-invalid duplicate key last invalid"
     }
   ]
 }

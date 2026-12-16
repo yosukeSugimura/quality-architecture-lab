@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { request as httpRequest } from "node:http";
+import type { TestContext } from "node:test";
+import { startDatabase } from "../../src/infrastructure/lab-db.ts";
+import { repository } from "../../src/infrastructure/postgres.ts";
+import { server } from "../../src/infrastructure/http.ts";
+import { localListener } from "../../src/infrastructure/listener.ts";
+import type { Repository } from "../../src/application/resource.ts";
+
+export type Snapshot = {
+  memberships: {tenant_id:string;user_id:string;role:string}[];
+  resources: {tenant_id:string;resource_id:string;name:string}[];
+};
+export const longId = "x".repeat(64);
+const memberships = [
+  ["a","editor","editor"], ["a","viewer","viewer"],
+  ["b","editor","viewer"], ["b","other","editor"],
+  [longId,"editor","editor"],
+] as const;
+const resources = [
+  ["a","same","Alpha"], ["a","Same","Capital"],
+  ["a","x","Short"], ["a",longId,"Long resource"],
+  ["b","same","Beta"], ["b","only-b","Only B"],
+  [longId,"x","Long tenant"],
+] as const;
+
+function inventory() {
+  const docker = (...args:string[]) => execFileSync("docker",[
+    "--host","unix:///var/run/docker.sock",...args
+  ],{encoding:"utf8",timeout:15000,env:{PATH:process.env.PATH,HOME:process.env.HOME}})
+    .trim().split(/\s+/).filter(Boolean).sort();
+  return {containers:docker("ps","-aq","--filter","label=quality.lab.owner"),volumes:docker("volume","ls","-q")};
+}
+
+export async function realDbSuite(t:TestContext) {
+  // Only run on an explicitly selected isolated, quiet Docker runner.
+  const before = inventory();
+  const db = await startDatabase();
+  t.after(async()=>{try {await db.cleanup();} finally {assert.deepEqual(inventory(),before);}});
+  const version = await db.pool.query("SHOW server_version_num");
+  assert.equal(version.rows[0].server_version_num,"160016");
+  const repo = repository(db.pool);
+
+  async function snapshot():Promise<Snapshot> {
+    const m = await db.pool.query<Snapshot["memberships"][number]>(
+      "SELECT tenant_id,user_id,role FROM lab.memberships ORDER BY tenant_id,user_id");
+    const r = await db.pool.query<Snapshot["resources"][number]>(
+      "SELECT tenant_id,resource_id,name FROM lab.resources ORDER BY tenant_id,resource_id");
+    return {memberships:m.rows,resources:r.rows};
+  }
+  async function reset() {
+    // Same verified physical client for the transaction; fixed lab tables only.
+    const client = await db.pool.connect();
+    let committed = false;
+    try {
+      await client.query("BEGIN");
+      await client.query("DELETE FROM lab.resources");
+      await client.query("DELETE FROM lab.memberships");
+      for (const row of memberships) await client.query("INSERT INTO lab.memberships(tenant_id,user_id,role) VALUES ($1,$2,$3)",[...row]);
+      for (const row of resources) await client.query("INSERT INTO lab.resources(tenant_id,resource_id,name) VALUES ($1,$2,$3)",[...row]);
+      await client.query("COMMIT");
+      committed = true;
+    } finally {
+      if (!committed) {try {await client.query("ROLLBACK");} catch {/* discard */}}
+      client.release(!committed);
+    }
+    const state = await snapshot();
+    assert.equal(state.memberships.length,memberships.length);
+    assert.equal(state.resources.length,resources.length);
+    for (const [tenant_id,user_id,role] of memberships) assert.ok(state.memberships.some(r=>r.tenant_id===tenant_id&&r.user_id===user_id&&r.role===role));
+    for (const [tenant_id,resource_id,name] of resources) assert.ok(state.resources.some(r=>r.tenant_id===tenant_id&&r.resource_id===resource_id&&r.name===name));
+    return state;
+  }
+  async function http(c:TestContext,userId:string) {
+    const calls:string[][] = [];
+    const observed:Repository = {
+      async membership(tenant,user){calls.push(["membership",tenant,user]);return repo.membership(tenant,user);},
+      async read(tenant,id){calls.push(["read",tenant,id]);return repo.read(tenant,id);},
+      async update(tenant,id,name){calls.push(["update",tenant,id,name]);return repo.update(tenant,id,name);},
+    };
+    const app = server(observed,()=>{calls.push(["auth"]);return {kind:"authenticated",userId};});
+    const listener = localListener(app,async()=>{});
+    c.after(async()=>{await listener.stop();assert.equal(app.listening,false);});
+    await listener.start(new AbortController().signal);
+    const address = app.address();
+    assert.ok(address && typeof address!=="string");
+    assert.equal(address.address,"127.0.0.1");
+    const port = address.port;
+    // Raw origin-form path: preserve invalid escapes/encoded slash and empty segments.
+    // No redirects, proxy, arbitrary host or external URL accepted.
+    function request(path:string,method:"GET"|"PATCH"="GET",body?:string,contentType="application/json"):Promise<{status:number|undefined;body:unknown}> {
+      assert.ok(path.startsWith("/")&&!path.startsWith("//"));
+      return new Promise((resolve,reject)=>{
+        const req = httpRequest({hostname:"127.0.0.1",port,path,method,
+          agent:false,headers:body===undefined?{}:{"content-type":contentType,"content-length":Buffer.byteLength(body)},
+          signal:AbortSignal.timeout(3000)},res=>{
+          const chunks:Buffer[]=[];
+          res.on("data",chunk=>chunks.push(Buffer.from(chunk)));
+          res.on("error",reject);
+          res.on("end",()=>{
+            try {
+              assert.match(res.headers["content-type"]??"",/^application\/json(?:;|$)/i);
+              resolve({status:res.statusCode,body:JSON.parse(Buffer.concat(chunks).toString("utf8"))});
+            } catch(e){reject(e);}
+          });
+        });
+        req.on("error",reject);
+        req.end(body);
+      });
+    }
+    return {calls,request};
+  }
+  return {db,repo,snapshot,reset,http};
+}
+
+export function changedOnly(before:Snapshot,tenant:string,id:string,name:string):Snapshot {
+  assert.equal(before.resources.filter(r=>r.tenant_id===tenant&&r.resource_id===id).length,1);
+  return {...before,resources:before.resources.map(r=>r.tenant_id===tenant&&r.resource_id===id?{...r,name}:r)};
+}
