@@ -1,6 +1,6 @@
 # Phase 4 A — G-01 / U-02
 
-Status: implemented / source reviewed / fixed-runtime execution pending (2026-12-16). Owner approved Milestone A only. G-02/G-03, I-06 and CI/merge control are out of scope.
+Status: implemented / source reviewed / independent workflow ready / fixed-runtime execution pending (2026-12-16). Owner approved Milestone A only. G-02/G-03, I-06 and CI/merge control are out of scope.
 
 ## Decision contract
 
@@ -34,3 +34,7 @@ Status: implemented / source reviewed / fixed-runtime execution pending (2026-12
 ## Review and execution
 
 Source/manifest names and IDs checked before commit. Existing test:unit stays scoped to authorization so existing M1 Evidence remains compatible. New test:unit:gate runs only U-02. Strict TS includes gate code. No dependency/lockfile changes, no application source changes, no CI or branch protection changes. Run npm run typecheck and npm run test:unit:gate with pinned Node 22.24.0 and locked dependencies. Actual execution/Evidence is pending; do not mark U-02 Verified until results checked. Phase 3 historical baseline unchanged; full current-commit validation remains Phase 4 exit requirement. No new workflow dispatched.
+
+## Independent verification workflow
+
+[Phase 4 A Gate Unit](../.github/workflows/phase4-a-gate-unit.yml) is manual and main-only. Reuses M1 pinned checkout/setup/upload actions, ubuntu-24.04, fixed Node via .node-version, npm ci --ignore-scripts, lock/config drift check, contents: read, and no persisted checkout credentials. Full typecheck must pass before npm run test:unit:gate; unlike historical M1, static failure stops unit execution. Both command and tee failures fail the step. No Docker/DB, external business service, deploy, secrets or branch protection change. Partial evidence retained after successful preparation unless cancelled. Six expected files on success: required-gate-cases.json, run.json, static.log, static.exit, unit.tap, unit.exit. Artifact phase4-a-evidence-<run_id>-<attempt>, retention 7 days. run.json includes commit/runId/attempt/job/node/layer gate-unit/staticCheck STATIC-TYPECHECK. Acceptance requires actual ZIP digest/CRC, exact file set, manifest Git blob, trusted run identity, both exits zero, typecheck output, exactly 18 manifest-matched top-level TAP results, plan 1..18, all pass with zero fail/skip/cancel/todo, no missing/extra/duplicate, successful independent job conclusion. No parent suite. Static is existing check, not another U-02 case. Manual review only; no automated gate or dispatch in this change.
