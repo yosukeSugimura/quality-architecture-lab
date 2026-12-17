@@ -6,6 +6,11 @@ import { localListener } from "../src/infrastructure/listener.ts";
 import { startDatabase, validateBinding, validateIdentity } from "../src/infrastructure/lab-db.ts";
 import { verifiedDatabase, rejectAmbientDatabaseConfig, ownedContainer, removeOwnedContainer } from "../src/infrastructure/verified-db.ts";
 
+// M0 Infrastructure Safety（ADR 0003）。Product Guaranteeではなく、検証経路そのものの安全条件を確認する。
+// 接続先の検証失敗時にSQLを実行しないこと、ambient設定の拒否、Ownershipを確認できない削除の拒否、
+// 起動途中の中断と失敗時のCleanup、実DBの物理接続の入れ替わりを、実際のDockerで確認する。
+// inventory を比較するため、専用の静かなDocker環境（GitHub-hosted runner など）でのみ実行する。
+
 const containers = () => execFileSync("docker", [
   "--host", "unix:///var/run/docker.sock", "ps", "-aq", "--filter", "label=quality.lab.owner"
 ], { encoding: "utf8", timeout: 15000, env: {PATH: process.env.PATH, HOME: process.env.HOME} })

@@ -9,6 +9,11 @@ import {collect} from "../../verification/gate/collector.ts";
 import type {Scope,Identity} from "../../verification/gate/collector.ts";
 import {run} from "../../verification/gate/cli.ts";
 import {postgresImage} from "../../src/infrastructure/lab-db.ts";
+
+// I-06 → G-02 / G-03: 実際のcollector・CLI・CI Adapterを、一時ディレクトリ上の合成Evidenceで実行する。
+// Docker・ネットワーク・GitHub APIは使わない。Jobの結果やArtifact取得結果は引数・環境変数で注入する。
+// 各Caseは、まず正常なFixture（正常対照）が成功することを前提に、1か所だけ壊して失敗を確認する。
+// 判定の全組み合わせは U-02 で検証済みのため、ここでは繰り返さない。
 const identity:Identity={commit:"a".repeat(40),runId:"123",attempt:"1",job:"gate-unit",node:"v22.24.0",layer:"gate-unit",staticCheck:"STATIC-TYPECHECK"};
 const items=[{id:"U02-01",testName:"U02-01 one",guarantees:["U-02"]},{id:"U02-02",testName:"U02-02 two",guarantees:["U-02"]}];
 const manifest=Buffer.from(JSON.stringify({cases:items}));
@@ -17,6 +22,10 @@ const totals=(n:number)=>"# tests "+n+"\n# suites 0\n# pass "+n+"\n# fail 0\n# c
 const report="TAP version 13\n"+block(1,items[0].testName)+block(2,items[1].testName)+"1..2\n"+totals(2);
 const image="postgres:16.16@sha256:"+"b".repeat(64);
 const nested="TAP version 13\n# Subtest: owned suite\n"+block(1,items[0].testName,"    ")+block(2,items[1].testName,"    ")+"    1..2\n# PostgreSQL server_version_num=160016\n# cleanup verified\nok 1 - owned suite\n  ---\n  duration_ms: 2\n  ...\n1..1\n"+totals(3);
+// 正常対照となる合成Evidence一式（Flat Report、Static付き）を一時ディレクトリに作る。
+// put で1ファイルだけ差し替え、他の条件はすべて正常なまま失敗分類を1つずつ確認する。
+// dbScope / db() は Nested Report・DB Runtime・Lockfile を伴う実DB Scope相当の正常対照。
+// 一時ディレクトリはテスト終了時に削除する。
 function fixture(t:TestContext) {
   const root=mkdtempSync(join(tmpdir(),"gate-fixture-"));t.after(()=>rmSync(root,{recursive:true,force:true}));
   const dir=join(root,"evidence"),out=join(root,"out");mkdirSync(dir);mkdirSync(out);
@@ -33,119 +42,101 @@ function fixture(t:TestContext) {
 
 test("I06-01 valid flat report and CLI exit zero",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
-  
   assert.deepEqual(collect(scope,dir,"success",true),{pass:true,issues:[]});assert.equal(cli().status,0);assert.equal(JSON.parse(readFileSync(join(out,"gate.json"),"utf8")).pass,true);
 });
 
 test("I06-02 missing artifact file fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   unlinkSync(join(dir,"unit.tap"));
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-03 unexpected artifact file fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   put("extra.txt","synthetic-secret");
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-04 manifest mismatch fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   put("required-gate-cases.json","{}");
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-05 wrong execution identity fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   for(const key of ["commit","runId","attempt","job"] as const){put("run.json",JSON.stringify({...identity,[key]:"wrong"}));assert.equal(collect(scope,dir,"success",true).pass,false);}
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-06 runner exit malformed or nonzero fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   for(const value of ["1\n","00\n","0\n0\n","0\n\n",""]){put("unit.exit",value);assert.equal(collect(scope,dir,"success",true).pass,false);}
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-07 independent job failure skip cancellation fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   for(const status of ["failure","skipped","cancelled",undefined])assert.deepEqual(collect(scope,dir,status,true),{pass:false,issues:[{code:"JOB_NOT_SUCCESS",job:identity.job}]});
   assert.equal(collect(scope,dir,"success",true).pass,true);
 });
 
 test("I06-08 transport failure fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   assert.deepEqual(collect(scope,dir,"success",false),{pass:false,issues:[{code:"TRANSPORT_FAILED",job:identity.job}]});
   assert.equal(collect(scope,dir,"success",true).pass,true);
 });
 
 test("I06-09 truncated report fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   put("unit.tap",report.split("# tests")[0]);
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-10 unexpected report result fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   put("unit.tap",report.replaceAll("U02-01 one","U02-99 synthetic-secret"));
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-11 skip or todo directive fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   for(const directive of [" # SKIP"," # TODO"]){put("unit.tap",report.replace("ok 1 - U02-01 one","ok 1 - U02-01 one"+directive));assert.equal(collect(scope,dir,"success",true).pass,false);}
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-12 duplicate result fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   put("unit.tap",report.replaceAll("U02-02 two","U02-01 one"));
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-13 missing result with forged summary fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   put("unit.tap",report.replace(block(2,"U02-02 two"),""));
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-14 static failure blocks collection",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   put("static.exit","1\n");
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-15 invalid UTF8 fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   writeFileSync(join(dir,"unit.tap"),Buffer.from([0xff]));
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-16 oversized report fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   put("unit.tap","x".repeat(2*1024*1024+1));
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-17 failed result and forged pass totals fail",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   put("unit.tap",report.replace("ok 1 - U02-01 one","not ok 1 - U02-01 one"));
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
@@ -180,28 +171,24 @@ test("I06-21 wrong lockfile fails",t=>{
 
 test("I06-22 diagnostics and CLI failure do not echo raw input",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   put("unit.tap",report.replaceAll("U02-01 one","U02-99 synthetic-secret"));
   const r=cli();assert.equal(r.status,1);for(const name of ["gate.json","summary.md"])assert.ok(!readFileSync(join(out,name),"utf8").includes("synthetic-secret"));
 });
 
 test("I06-23 symlink evidence rejected",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   unlinkSync(join(dir,"unit.tap"));symlinkSync(join(dir,"static.log"),join(dir,"unit.tap"));
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-24 output write failure returns nonzero",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   putOut("gate.json","existing");
   assert.equal(run([{scope,dir,jobResult:"success",transport:true}],out,context),1);
 });
 
 test("I06-25 malformed TAP plan or numbering fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
-  
   for(const bad of [report.replace("1..2","1..3"),report.replace("ok 2 -","ok 3 -"),report.replace("TAP version 13","TAP version 12"),report+"Bail out!\n",report.replace("  duration_ms: 1"," duration_ms: 1"),report.replace("  duration_ms: 1","  ok 9 - hidden"),report.replace("  ...\n",""),report.replace("  duration_ms: 1","  ---")]){put("unit.tap",bad);assert.equal(collect(scope,dir,"success",true).pass,false);}
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
@@ -212,6 +199,9 @@ test("I06-26 actual Node TAP flat and nested subprocess reports",t=>{
   for(const nested of [false,true]){
     const body='import {test} from "node:test";\n'+(nested?'test("owned suite",async t=>{await t.test("U02-01 one",()=>{});await t.test("U02-02 two",()=>{});console.log("PostgreSQL server_version_num=160016");console.log("cleanup verified");});':'test("U02-01 one",()=>{});test("U02-02 two",()=>{});');
     writeFileSync(source,body);
+    // 実際の node:test の出力形式を確認するため、独立したTest Runnerを起動する。
+    // 親のテスト実行から NODE_TEST_CONTEXT を継承すると子が入れ子の実行と見なされ、
+    // TAPを出力せずに exit 0 で終わる（phase4-b.md の Run #2 で再現・記録）。
     // Start an independent runner, not a recursive child of node:test.
     const env={...process.env};delete env.NODE_TEST_CONTEXT;
     const r=spawnSync(process.execPath,["--test","--test-reporter=tap",source],{encoding:"utf8",timeout:10000,env});
@@ -221,6 +211,9 @@ test("I06-26 actual Node TAP flat and nested subprocess reports",t=>{
   }
 });
 
+// CI Adapter（ci.ts）自体の検証。Adapterの needs 照合・Scope集合照合に誤りがあると、
+// collectorが正しくても実際のCIでは誤判定になるため、本物のAdapterをサブプロセスで実行する。
+// 期待集合は実際の scopes.json とManifestから作り、Producer（prepare）が書いた識別情報を使う。
 // C adapter: the real ci.ts subprocess with the reviewed eight-scope plan. Its own
 // prepare mode produces manifest/identity; synthetic reports complete each scope.
 // The full positive control (exit 0) makes every rejection below attributable.

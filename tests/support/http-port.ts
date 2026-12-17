@@ -15,6 +15,9 @@ export type Call = [operation: string, ...args: string[]];
 export const resourcePath = "/tenants/a/resources/same";
 export const syntheticMarker = "synthetic-internal-detail";
 
+// HTTP Adapterを loopback で起動し、認証Portと Repository を差し替えて呼び出しを記録する。
+// Repository は実DBを使わない。失敗注入（membership / read の例外、update の結果）と
+// 呼び出し列の観測だけを提供する。listenerはテスト終了時に必ず停止する。
 export async function httpPort(t: TestContext, options: Options = {}) {
   const calls: Call[] = [];
   const authenticate: Authenticate = () => {

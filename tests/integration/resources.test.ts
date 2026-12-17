@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { realDbSuite, changedOnly } from "../support/real-db.ts";
 
+// I-02 / I-03 / I-04: HTTP + 実DB。tenant条件の漏れや副作用はMockでは検出できないため、
+// 所有する使い捨てPostgreSQLに対して実際のSQLを実行する。
+// 各Caseは Fixture を reset してから実行し、Repositoryと独立したSQL（snapshot）で全行の before / after を比較する。
 // Await each child: no parallel mutation of the owned fixture. Child hooks close HTTP before reset.
 test("M2b owned real database suite", async t => {
   const lab = await realDbSuite(t);

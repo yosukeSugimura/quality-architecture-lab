@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { allows } from "../../src/domain/authorization.ts";
 
+// U-01: 認可Policyの全分岐（viewer / editor × read / update）と、未知のrole・actionの Default Deny。
+// 純粋関数なのでUnitで網羅し、Integrationでは同じ分岐を全件繰り返さない（ADR 0002）。
 // Expected outcomes come from C-03/C-04/C-05, not the implementation or manifest.
 test("U01-01 viewer read", () => {
   assert.equal(allows("viewer", "read"), true);
