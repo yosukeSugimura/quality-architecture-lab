@@ -1,0 +1,178 @@
+{
+ "schemaVersion": 1,
+ "milestone": "Phase 4 C",
+ "workflow": ".github/workflows/quality-gate.yml",
+ "event": "workflow_dispatch",
+ "ref": "main",
+ "testedCommit": "6d7c2dc5af0bb42563c688dcdf14aa947b8cb9c9",
+ "runId": "50051188942",
+ "attempt": "1",
+ "runUrl": "https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50051188942",
+ "runtime": "Node v22.24.0; postgres:16.16 server_version_num=160016",
+ "jobs": {
+  "static": {
+   "id": 154297773261,
+   "conclusion": "success"
+  },
+  "product-unit": {
+   "id": 154298005088,
+   "conclusion": "success"
+  },
+  "real-db": {
+   "id": 154298005091,
+   "conclusion": "success"
+  },
+  "db-failure": {
+   "id": 154298005109,
+   "conclusion": "success"
+  },
+  "http-port": {
+   "id": 154298005113,
+   "conclusion": "success"
+  },
+  "gate-integration": {
+   "id": 154298005234,
+   "conclusion": "success"
+  },
+  "safety": {
+   "id": 154298005281,
+   "conclusion": "success"
+  },
+  "gate-unit": {
+   "id": 154298005488,
+   "conclusion": "success"
+  },
+  "quality-gate": {
+   "id": 154298321739,
+   "conclusion": "success"
+  }
+ },
+ "scopes": {
+  "static": {
+   "job": "static",
+   "jobId": 154297773261,
+   "artifactId": 17114722291,
+   "bytes": 2563,
+   "zipSha256": "f9ec95f6d31da55634008fddb37695ee2795c2cf609709b94083b1be0ebe5708",
+   "files": 4,
+   "manifestBlob": "7547bd5b9cb44a6af7b7bdd22b8ded25bd53816c",
+   "required": 1,
+   "result": "typecheck exit 0"
+  },
+  "product-unit": {
+   "job": "product-unit",
+   "jobId": 154298005088,
+   "artifactId": 17116246870,
+   "bytes": 3253,
+   "zipSha256": "bcc228908ecc2d652d7009a9c5f6f26fff3de4c6034cbc20fe90b831da688c67",
+   "files": 4,
+   "manifestBlob": "7547bd5b9cb44a6af7b7bdd22b8ded25bd53816c",
+   "required": 24,
+   "tapSha256": "cb640c61b6dd76993e25bca470c44f406f040b61b189ac2ae924cd6c22f9d84b",
+   "durationMs": 74.955825,
+   "pass": 24
+  },
+  "http-port": {
+   "job": "http-port",
+   "jobId": 154298005113,
+   "artifactId": 17115256878,
+   "bytes": 3257,
+   "zipSha256": "46a33904e7d318645112fd2ee53c76b00835b7c26f71815e808f91896671944a",
+   "files": 4,
+   "manifestBlob": "7547bd5b9cb44a6af7b7bdd22b8ded25bd53816c",
+   "required": 15,
+   "tapSha256": "7ac9c75a0b605543cb544ab18290619ec7644791741916ce61db325175b1da11",
+   "durationMs": 250.839251,
+   "pass": 15
+  },
+  "real-db": {
+   "job": "real-db",
+   "jobId": 154298005091,
+   "artifactId": 17113823399,
+   "bytes": 4407,
+   "zipSha256": "963014b640abbaeb62dea72da50161bafa06703c69e1fb497b138192c01f4e43",
+   "files": 6,
+   "manifestBlob": "7547bd5b9cb44a6af7b7bdd22b8ded25bd53816c",
+   "required": 42,
+   "tapSha256": "ca9f5a7bdd26eca42e6c61e084967c701eeb6faa75e9f548c865092e081608a0",
+   "runtime": "postgres 160016, cleanup/inventory",
+   "durationMs": 5147.651292,
+   "pass": 42
+  },
+  "db-failure": {
+   "job": "db-failure",
+   "jobId": 154298005109,
+   "artifactId": 17114482748,
+   "bytes": 3393,
+   "zipSha256": "ff94e9a44feb36fce77ff0bcbffb094eafbdb16af5affdf43a70dbf44771413b",
+   "files": 6,
+   "manifestBlob": "7547bd5b9cb44a6af7b7bdd22b8ded25bd53816c",
+   "required": 2,
+   "tapSha256": "71c0d37c89c014ca5c6a10f90bf2178787765d030e83759ba0207af4ea837bfc",
+   "runtime": "postgres 160016, cleanup/inventory",
+   "durationMs": 3524.642763,
+   "pass": 2
+  },
+  "safety": {
+   "job": "safety",
+   "jobId": 154298005281,
+   "artifactId": 17115187823,
+   "bytes": 4760,
+   "zipSha256": "dcc9b96210b43567c752d1b25d394f2d815819bc95e9f73412886342293c2144",
+   "files": 7,
+   "manifestBlob": "42959caee7ae82363ca8df8c37050e3a33b827dd",
+   "required": 11,
+   "tapSha256": "a6c3ce68fc2e34c3a7c3cef9e7811de9540da1bca2239e04cd32ec9be325103f",
+   "runtime": "postgres 160016, cleanup/inventory, physical replacement",
+   "durationMs": 8127.667687,
+   "pass": 11
+  },
+  "gate-unit": {
+   "job": "gate-unit",
+   "jobId": 154298005488,
+   "artifactId": 17113898325,
+   "bytes": 2701,
+   "zipSha256": "fe1bbf0a5b978bf55f1b2de8f64b610e0e1d71ea88002b117a1c9ab164ff1001",
+   "files": 4,
+   "manifestBlob": "892edcb4fe582f41c38763bcf0c32892b817ad47",
+   "required": 18,
+   "tapSha256": "c7eaa293eceb061b93063b2d6fffafd5805a7f30083f5a111fe93207f4b29221",
+   "durationMs": 77.043948,
+   "pass": 18
+  },
+  "gate-integration": {
+   "job": "gate-integration",
+   "jobId": 154298005234,
+   "artifactId": 17114372740,
+   "bytes": 3074,
+   "zipSha256": "fff49d32e76d1037482c6b97a63b36491928da4422cacd35f5ab65dddb54c8b4",
+   "files": 4,
+   "manifestBlob": "892edcb4fe582f41c38763bcf0c32892b817ad47",
+   "required": 28,
+   "tapSha256": "c3e215c369cc92c35436022261243f3331e8ba76d4e7a2c09cee6d97bf8c947d",
+   "durationMs": 4030.54062,
+   "pass": 28
+  }
+ },
+ "gateDecision": {
+  "artifactId": 17116371777,
+  "bytes": 469,
+  "zipSha256": "640e01e486f8b4f8dd3367d903d9be42137ee8ed7d9ea5b795a9f02e1be6ff19",
+  "pass": true,
+  "issues": 0
+ },
+ "requiredTotal": 141,
+ "result": {
+  "pass": 141,
+  "fail": 0,
+  "skip": 0,
+  "cancelled": 0,
+  "todo": 0,
+  "static": "pass",
+  "safety": "11/11, npm audit 0 vulnerabilities (job log)",
+  "qualityGate": "pass"
+ },
+ "verification": "Independently re-read ZIP bytes (SHA-256 vs GitHub digest, CRC, exact entries), manifests/lockfile against git blobs at the tested commit, identity, exits, TAP names/numbering/plans/totals/directives, runtime and cleanup diagnostics, gate.json/summary.md consistency; local replay of ci.ts gate on the downloaded artifacts produced byte-identical gate.json and summary.md.",
+ "mergeEnforcement": "not applied (see docs/phase4-d.md)",
+ "artifactsExpire": "7 days after 2026-12-17; this record preserves identifiers and hashes only"
+}

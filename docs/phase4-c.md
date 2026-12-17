@@ -1,6 +1,6 @@
 # Phase 4 C — manual integrated Quality Gate
 
-Status: implementation reviewed and corrected; local fixed-runtime verification and historical archive compatibility complete; **integrated CI execution pending** (2026-12-17). Not Verified until a full Quality Gate run on the reviewed commit and its artifacts are independently checked. No PR trigger, branch protection, deployment or shared environment. No enforcement claim.
+Status: **Complete — Verified** (2026-12-17). Integrated Quality Gate Run [50051188942](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50051188942) on `6d7c2dc5af0bb42563c688dcdf14aa947b8cb9c9`: all eight verification jobs and the final gate succeeded, all 141 required items passed, and the nine artifacts were independently verified (below). Manual `workflow_dispatch` only. No PR trigger, branch protection, deployment or shared environment. **This is not a merge-enforcement claim** (see [D](phase4-d.md)).
 
 ## Required set
 
@@ -68,9 +68,34 @@ Exits, static log, runtime (`postgres:16.16@sha256:dd87c41…`, `server_version_
 
 Node v22.24.0 (nvm), `npm ci --ignore-scripts --no-audit --no-fund`, no lockfile drift. `npm run typecheck` exit 0; product unit 24/24; HTTP port 15/15; gate unit 18/18; gate integration 28/28 (including I06-27/28); fail/skip/cancel/todo 0. `npm audit --package-lock-only --audit-level=moderate`: 0 vulnerabilities. Real DB (42), DB failure (2) and safety (11) **not run locally**: the available Docker daemon is a shared development daemon with unrelated containers. Following [ADR 0003](decisions/0003-execution-safety.md) and [local run](local-run.md), these run only on GitHub-hosted runners. Local results are not CI evidence.
 
-## Pending
+## Final evidence — Run 50051188942 (2026-12-17)
 
-Integrated manual run on the reviewed commit (all nine jobs from one dispatch, attempt 1), and independent verification of all nine artifacts. Dispatch requires repository write permission on the GitHub API; see the final report.
+Dispatched by the owner from the Actions UI (the API account available to the agent had read access only; dispatch returned HTTP 403). Event `workflow_dispatch`, ref `main`, tested commit `6d7c2dc5af0bb42563c688dcdf14aa947b8cb9c9`, attempt 1, 12:19:03–12:20:14 UTC. One dispatch; no partial rerun. Every job asserted `HEAD == GITHUB_SHA`, Node v22.24.0 and no lockfile drift.
+
+| Job | Job ID | Conclusion | Artifact ID | Bytes | ZIP SHA-256 | TAP SHA-256 | Manifest blob | Required / pass |
+| --- | --- | --- | --- | ---: | --- | --- | --- | --- |
+| static | 154297773261 | success | 17114722291 | 2563 | `f9ec95f6d31da55634008fddb37695ee2795c2cf609709b94083b1be0ebe5708` | — (typecheck exit 0) | 7547bd5 | 1 / 1 |
+| product-unit | 154298005088 | success | 17116246870 | 3253 | `bcc228908ecc2d652d7009a9c5f6f26fff3de4c6034cbc20fe90b831da688c67` | `cb640c61b6dd76993e25bca470c44f406f040b61b189ac2ae924cd6c22f9d84b` | 7547bd5 | 24 / 24 |
+| http-port | 154298005113 | success | 17115256878 | 3257 | `46a33904e7d318645112fd2ee53c76b00835b7c26f71815e808f91896671944a` | `7ac9c75a0b605543cb544ab18290619ec7644791741916ce61db325175b1da11` | 7547bd5 | 15 / 15 |
+| real-db | 154298005091 | success | 17113823399 | 4407 | `963014b640abbaeb62dea72da50161bafa06703c69e1fb497b138192c01f4e43` | `ca9f5a7bdd26eca42e6c61e084967c701eeb6faa75e9f548c865092e081608a0` | 7547bd5 | 42 / 42 (+ parent) |
+| db-failure | 154298005109 | success | 17114482748 | 3393 | `ff94e9a44feb36fce77ff0bcbffb094eafbdb16af5affdf43a70dbf44771413b` | `71c0d37c89c014ca5c6a10f90bf2178787765d030e83759ba0207af4ea837bfc` | 7547bd5 | 2 / 2 (+ parent) |
+| safety | 154298005281 | success | 17115187823 | 4760 | `dcc9b96210b43567c752d1b25d394f2d815819bc95e9f73412886342293c2144` | `a6c3ce68fc2e34c3a7c3cef9e7811de9540da1bca2239e04cd32ec9be325103f` | 42959ca | 11 / 11 |
+| gate-unit | 154298005488 | success | 17113898325 | 2701 | `fe1bbf0a5b978bf55f1b2de8f64b610e0e1d71ea88002b117a1c9ab164ff1001` | `c7eaa293eceb061b93063b2d6fffafd5805a7f30083f5a111fe93207f4b29221` | 892edcb | 18 / 18 |
+| gate-integration | 154298005234 | success | 17114372740 | 3074 | `fff49d32e76d1037482c6b97a63b36491928da4422cacd35f5ab65dddb54c8b4` | `c3e215c369cc92c35436022261243f3331e8ba76d4e7a2c09cee6d97bf8c947d` | 892edcb | 28 / 28 |
+| quality-gate | 154298321739 | success | 17116371777 | 469 | `640e01e486f8b4f8dd3367d903d9be42137ee8ed7d9ea5b795a9f02e1be6ff19` | — | — | decision PASS, 0 issues |
+
+Independent verification (Python, separate from gate code; trusted inputs = GitHub API and git blobs at the tested commit):
+
+- Exactly nine artifacts named for this run and attempt. Each ZIP SHA-256 and size match GitHub metadata; CRC is valid; entries are unique and flat; file sets are exact per scope.
+- `run.json` matches commit/run/attempt/job/Node/layer/staticCheck exactly; manifests byte-equal to the tested commit (product `7547bd5`, safety `42959ca`, gate `892edcb`); safety lockfile equal to `0a46cc8`; every exit file is `0`; static log contains `tsc --noEmit`.
+- TAP: exact manifest names, sequential numbering, flat or reviewed-parent plans, totals `tests=pass`, fail/cancelled/skipped/todo 0, no SKIP/TODO directive, no bailout, no `not ok`, no missing/extra/duplicate. **141 / 141 required items pass.**
+- DB scopes: `postgres:16.16@sha256:dd87c41…` matches the inspected digest; `server_version_num=160016`; cleanup and inventory diagnostics for real-db, db-failure and safety; M0 physical replacement diagnostic present. Safety job log: `npm audit` found 0 vulnerabilities.
+- `gate.json` = `{context: {commit, runId, attempt}, pass: true, issues: [], omitted: 0}`; `summary.md` reports PASS with the same commit and run. Final job steps all succeeded, including `Enforce gate outcome`.
+- Replaying `ci.ts gate` locally on the downloaded artifacts, with `needs` taken from the jobs API, produced `gate.json` and `summary.md` **byte-identical** to the CI decision.
+
+Structured record: [evidence/phase4-c-run-50051188942.json](evidence/phase4-c-run-50051188942.json). Artifacts expire after seven days; Git keeps the identifiers and hashes only, not ZIPs or raw logs. Commit `6d7c2dc` differs from the reviewed source commit `bd636a0` only in documentation (`git diff --stat bd636a0 6d7c2dc` excluding docs/README is empty). The C closure commit is documentation only.
+
+Not covered by this run: behaviour on `pull_request`, cancellation and negative CI paths at the GitHub level, and merge blocking. These belong to [Milestone D](phase4-d.md).
 
 ## History
 
