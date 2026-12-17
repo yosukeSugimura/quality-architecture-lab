@@ -64,9 +64,73 @@
   }
  ],
  "positiveArtifactsVerified": "run 50056244009: nine artifacts, 141/141, identity = merge commit",
- "rulesetApplied": false,
- "mergeEnforcementVerified": false,
- "cancellationObserved": false,
- "pr1": "open, unmerged",
- "pr2": "closed without merge; probe branch deleted"
+ "rulesetApplied": true,
+ "mergeEnforcementVerified": true,
+ "cancellationObserved": true,
+ "pr1": "merged as 6a9509ae339c810e53893aef23a3acf08abd5738 (tree 2752713bc9d43f2391a61b5afb6926447f7329df)",
+ "pr2": "closed without merge; probe branch deleted",
+ "ruleset": {
+  "id": 29805645,
+  "enforcement": "active",
+  "bypassActors": [],
+  "currentUserCanBypass": "never",
+  "requiredCheck": {
+   "context": "quality-gate",
+   "integrationId": 15368
+  },
+  "strict": true,
+  "pullRequestRequired": true,
+  "before": {
+   "rulesets": [],
+   "rules": [],
+   "protected": false
+  }
+ },
+ "enforcement": [
+  {
+   "scenario": "direct-push-admin",
+   "result": "rejected GH013"
+  },
+  {
+   "scenario": "behind-with-old-success",
+   "pr": "#1",
+   "head": "7d9b38d95ffb8405d1717f241407767f39993f98",
+   "mergeState": "BEHIND",
+   "mergeApi": "405 quality-gate expected"
+  },
+  {
+   "scenario": "pending-latest-revision",
+   "pr": "#1",
+   "head": "92432da501ef78afd5c58647571278b31c9485b4",
+   "runId": "50059315499",
+   "attempt": "1",
+   "mergeState": "BLOCKED",
+   "mergeApi": "405 quality-gate expected"
+  },
+  {
+   "scenario": "cancelled-run",
+   "runId": "50059315499",
+   "attempt": "1",
+   "qualityGateJob": "154326013153",
+   "qualityGate": "failure",
+   "mergeState": "BLOCKED",
+   "mergeApi": "405 quality-gate failing"
+  },
+  {
+   "scenario": "full-rerun",
+   "runId": "50059315499",
+   "attempt": "2",
+   "qualityGateJob": "154327105816",
+   "identityMergeSha": "177600b527ddf951abd01036f4ad7c17d0a01ba8",
+   "artifactsVerified": "9, 141/141",
+   "gateDecisionZipSha256": "e1910b76054ef85116c13fad0033b781f167012af509d942e307637baabe4346",
+   "mergeState": "CLEAN"
+  },
+  {
+   "scenario": "merge",
+   "mergeCommit": "6a9509ae339c810e53893aef23a3acf08abd5738",
+   "tree": "2752713bc9d43f2391a61b5afb6926447f7329df",
+   "result": "allowed"
+  }
+ ]
 }

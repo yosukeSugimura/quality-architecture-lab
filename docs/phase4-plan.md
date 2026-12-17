@@ -1,6 +1,6 @@
 # Phase 4 — Quality Gate / CI Evidence
 
-Status: Owner approved / A/B Complete / C Complete / D partially verified (2026-12-17). Baseline: [Phase 3 final evidence](phase3-m3.md), tested SHA `e2e4cdd459bd5738b5b19a8bd964fe8639257bbe`. 95 required items, all verified. This plan is not an execution or enforcement claim.
+Status: Owner approved / A/B Complete / C Complete / D Complete — Phase 4 Complete (2026-12-17). Baseline: [Phase 3 final evidence](phase3-m3.md), tested SHA `e2e4cdd459bd5738b5b19a8bd964fe8639257bbe`. 95 required items, all verified. This plan is not an execution or enforcement claim.
 
 ## Objective and scope
 
@@ -61,3 +61,5 @@ Milestone B Complete: 26 required I-06 cases Verified; [B final evidence](phase4
 C: review fixes (gate never conditionally skipped; cancellation fails closed; checkout commit asserted), I06-27/28 added (required set 141), historical archive compatibility and local fixed-runtime regression recorded in [C](phase4-c.md); integrated Run 50051188942 on `6d7c2dc` passed 141/141, nine artifacts independently verified — C Complete. D: Merge Contract, PR-trigger branch, proposed ruleset and verification plan in [D](phase4-d.md); nothing applied.
 
 D (2026-12-17): real PR runs verified the positive path, job failure, static failure with skipped dependents, missing artifact and non-reuse of an earlier success. The ruleset, cancellation and the PR-1 merge were not approved, so merge enforcement is not active or verified. See [D](phase4-d.md).
+
+D Complete (2026-12-17): ruleset 29805645 applied with the owner's approval. GitHub refused merges for an out-of-date revision, a pending revision and a failed or cancelled run, and refused an admin direct push and an admin API merge. The PR-trigger merge was allowed only after a full successful attempt. Phase 4 exit criteria met. See [D](phase4-d.md).
