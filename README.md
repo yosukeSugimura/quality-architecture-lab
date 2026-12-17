@@ -25,6 +25,23 @@
 
 **Merge Enforcementは有効です。** `main` にはRuleset（必須Check `quality-gate`、最新revision必須、管理者を含めbypassなし）を適用しています。すべての変更はPRを経由し、Quality Gateが成功した場合にだけMergeできます。
 
+## Code Reading Guide
+
+初めてコードを読む場合は、次の順に進むと「何を守るか → なぜ → どこで保証するか → どう判定するか」を追えます。各ファイルの先頭に、そのファイルの責務と担当しないことを書いています。
+
+| # | 読むもの | 分かること |
+| --- | --- | --- |
+| 1 | [Product Contract](docs/product-contract.md) | 守るべき振る舞い（C-01〜C-09）と判定順 |
+| 2 | [Risk analysis](docs/risk-analysis.md) | 保証が必要な理由（R-01〜R-09） |
+| 3 | [Guarantee mapping](docs/guarantee-mapping.md) | Risk・Contract・Guarantee ID・Test Layerの対応 |
+| 4 | [authorization.ts](src/domain/authorization.ts) → [resource.ts](src/application/resource.ts) | 認可Policy（Default Deny）とUse Caseの判定順 |
+| 5 | [http.ts](src/infrastructure/http.ts) → [postgres.ts](src/infrastructure/postgres.ts) → [verified-db.ts](src/infrastructure/verified-db.ts) / [lab-db.ts](src/infrastructure/lab-db.ts) | HTTP・SQL・Transactionの境界と、検証用DBの安全条件 |
+| 6 | [tests/](tests/) と [Manifest](verification/required-cases.json) | 各Guaranteeを実行可能にしたTest Caseと、その層を選んだ理由 |
+| 7 | [decision.ts](verification/gate/decision.ts) → [collector.ts](verification/gate/collector.ts) → [cli.ts](verification/gate/cli.ts) → [ci.ts](verification/gate/ci.ts) | Quality Gate: 純粋判定（G-01）、Evidence収集（G-02）、診断（G-03）、CI接続 |
+| 8 | [quality-gate.yml](.github/workflows/quality-gate.yml) | 8つの検証Jobと最終判定の構成 |
+| 9 | [Phase 4 D](docs/phase4-d.md) | Merge Contractと、実GitHub上で確認したMerge拒否 |
+| 10 | [Phase 4 C](docs/phase4-c.md) / [docs/evidence/](docs/evidence/) | 実際の検証結果（Run・Artifact・ハッシュ） |
+
 ## Product と Architecture
 
 ```mermaid
