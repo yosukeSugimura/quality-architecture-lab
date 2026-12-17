@@ -1,6 +1,6 @@
 # Phase 4 D — Merge Contract
 
-Status: **Partially verified — merge enforcement NOT active** (2026-12-17). The Quality Gate's behaviour on real pull requests was verified: one positive run and three controlled negative classes (below). The owner approved creating two PRs only. The ruleset, run cancellation and merging PR-1 were **not approved and not performed**. `main` has no branch protection or ruleset, so GitHub still lets a PR with a failed `quality-gate` merge (`mergeStateStatus=UNSTABLE`, `mergeable=MERGEABLE`). PR-1 ([#1](https://github.com/yosukeSugimura/quality-architecture-lab/pull/1)) is open and unmerged, so `main` does not yet run the gate on PRs.
+Status: **Complete — Verified** (2026-12-17). Ruleset `29805645` is active on `main` with no bypass. The PR trigger is merged (PR [#1](https://github.com/yosukeSugimura/quality-architecture-lab/pull/1) → `6a9509a`, whose tree equals the verified merge-commit tree `2752713`). On real GitHub, GitHub refused merges for an out-of-date revision, a pending revision, a failed/cancelled run and an admin direct push or API merge, and allowed the merge only after a full successful run. History below keeps the earlier partial state.
 
 ## Merge Contract
 
@@ -27,7 +27,7 @@ Trust model: workflow, manifests and gate code come from the PR's own merge comm
 - Concurrency per PR, `cancel-in-progress` for PRs only. A superseded run is cancelled and can never pass.
 - Required check name: `quality-gate` (job key; unique across all workflows; legacy dispatch-only workflows never post checks on PR commits).
 
-## Proposed ruleset (not applied)
+## Ruleset (applied 2026-12-17, id 29805645)
 
 Current state (read-only, 2026-12-17): `GET /branches/main` → `protected: false`; `GET /rulesets` → `[]`; `GET /rules/branches/main` → `[]`.
 
@@ -68,7 +68,7 @@ Detailed decision matrices are already covered by U-02/I-06. Only failure classe
 | 9 | merge PR-1 (approval) | PR trigger active on `main` | merge succeeds only when `CLEAN` |
 | 10 | close PR-2, delete probe branch | cleanup | — |
 
-## Approvals required
+## Approvals (granted by the owner, 2026-12-17)
 
 1. `gh` credentials with admin rights for `yosukeSugimura/quality-architecture-lab`. The current API account has read only (dispatch returned HTTP 403).
 2. Open PR-1 and PR-2.
@@ -94,14 +94,31 @@ Every row is a separate `pull_request` run, attempt 1, with no rerun and no canc
 - PR-2 ([#2](https://github.com/yosukeSugimura/quality-architecture-lab/pull/2)) was closed without merge. The probe branch `qg/merge-probe` was deleted. `main` never received a failing change.
 - Structured record: [evidence/phase4-d-pr-runs.json](evidence/phase4-d-pr-runs.json).
 
-## Not verified (requires approval)
+## History — state before the ruleset
 
-| Scenario | Why not verified |
-| --- | --- |
-| Merge actually refused by GitHub for failure / pending / cancelled / stale | Ruleset not approved. Without it, a failed check does not block merging |
-| Run cancellation | Cancellation not approved. Gate behaviour on cancelled needs is covered by I06-07/I06-27 and the `Enforce gate outcome` step, but not observed on GitHub |
-| Ruleset readback, bypass behaviour for admin | Ruleset not created |
-| PR trigger active on `main` | PR-1 not merged |
+Until the owner approved the ruleset, cancellation and the PR-1 merge, the probe PR showed `UNSTABLE`/`MERGEABLE` after gate failures. GitHub displayed the failure but did not block. That state is why the gate alone is not Merge Enforcement.
 
-To finish D: approve creating the ruleset above (and optionally one cancellation), observe `BLOCKED` for a failing / pending revision and `CLEAN` for PR-1, then merge PR-1.
+## Merge enforcement observed (ruleset 29805645)
 
+Readback before: `rulesets=[]`, `rules/branches/main=[]`, `protected=false`. After: ruleset `main quality gate`, `enforcement=active`, `bypass_actors=[]`, `current_user_can_bypass=never`. Effective rules on `main`: deletion, non_fast_forward, pull_request (0 approvals; GitHub defaults added `allowed_merge_methods` and `require_extra_approval_for_unattributed_changes: true`), and required_status_checks `quality-gate` / integration 15368, strict. Every action below used the **owner (admin) account**.
+
+| Scenario | Observation | Result |
+| --- | --- | --- |
+| Direct push to `main` | `git push` of a docs commit → `GH013: Changes must be made through a pull request. Required status check "quality-gate" is expected.` | **Rejected**; `main` unchanged |
+| Only an old success exists (PR behind `main`) | PR-1 head `7d9b38d` had `quality-gate` success, but `main` had moved → `mergeStateStatus=BEHIND`; merge API → 405 `Required status check "quality-gate" is expected` | **Refused** (admin, server-side) |
+| Latest revision not yet verified | after updating PR-1 to `92432da`, run [50059315499](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50059315499) in progress → `BLOCKED`; merge API → 405 `… is expected` | **Refused** |
+| Run cancellation | run cancelled after static: seven jobs `cancelled`; `quality-gate` (job 154326013153) still ran and concluded **failure** (`TRANSPORT_FAILED` static, `JOB_NOT_SUCCESS` ×7); `BLOCKED`; merge API → 405 `Required status check "quality-gate" is failing` | **Refused** |
+| Full re-run (attempt 2) | all nine jobs success (gate job 154327105816); gate consumed only attempt-2 evidence; nine artifacts independently verified, 141/141, identity = run `GITHUB_SHA` `177600b` | `CLEAN` |
+| Merge | API merge pinned to head `92432da` → merged as `6a9509a` | **Allowed** |
+
+- Merge correctness: `6a9509a` has parents `2d3ae66` (main) and `92432da` (head), and tree `2752713`. This is identical to the tree of the verified merge commit `177600b`. GitHub later regenerated `refs/pull/1/merge` as `adeb85e` with the same parents and tree; the run identity correctly stays at the run's own `GITHUB_SHA`.
+- Product/Safety/Gate test failure and static-failure skip end in `quality-gate` failure (PR #2 rows above). A failing `quality-gate` is refused at merge (the cancellation row). Both links of the chain were therefore observed on GitHub without another failing PR.
+- Branches `qg/enable-pr-trigger` and `qg/merge-probe` were deleted after use. PR #2 is closed and unmerged.
+- Recovery: `gh api -X PUT repos/yosukeSugimura/quality-architecture-lab/rulesets/29805645 -f enforcement=disabled` (or `-X DELETE`).
+- Operation from now on: every change, including docs, goes through a PR with a green `quality-gate` on an up-to-date branch. This closure was merged that way.
+
+## Remaining limits
+
+- A PR can change the workflow, manifests or gate itself. Review is the control; with 0 required approvals in a single-maintainer repository, that review is the author's own.
+- `require_extra_approval_for_unattributed_changes` is a GitHub default this project did not need. It did not affect these merges.
+- Artifact contents prove execution on GitHub-hosted runners for the stated commit. They are not an attestation against a malicious workflow change.

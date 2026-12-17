@@ -9,22 +9,22 @@ Checked mechanically against the reviewed files:
 - R-01…R-08 → C-01…C-08 / G-01…G-03 → Guarantee IDs per [Guarantee mapping](guarantee-mapping.md). R-09 → C-09 → E-01 is Conditional: no UI exists under `src/`, so the trigger condition (a UI with its own screen contract) is not met and no E2E is added.
 - All 141 required manifest entries map to exactly one Quality Gate job. Every manifest `testName` occurs literally in its source file. Every Guarantee ID except E-01 has required cases: S-01 1, U-01 24, I-01 9, I-02 7, I-03 9, I-04 31, I-05 6, U-02 18, I-06 28. The 11 safety cases belong to ADR 0003, not to a product Guarantee.
 - Execution → Evidence → Gate: verified on one commit and one run ([C](phase4-c.md)), and on real PRs ([D](phase4-d.md)).
-- Gate → Merge Contract: **not connected yet**. There is no ruleset, so a failed gate does not block merging.
+- Gate → Merge Contract: connected. Ruleset 29805645 requires `quality-gate` (GitHub Actions) on an up-to-date branch with no bypass, and refusals were observed on GitHub ([D](phase4-d.md)).
 
 ## Findings
 
 | Severity | Finding | Status |
 | --- | --- | --- |
-| Blocker | Merge enforcement is not active: no ruleset or branch protection on `main`, and PR-1 (PR trigger) is unmerged. MC-1/MC-2/MC-7 are unverified. | **Open — needs owner approval** ([D](phase4-d.md)) |
+| Blocker | Merge enforcement was not active: no ruleset on `main`, and the PR trigger was unmerged. | Resolved with owner approval: ruleset 29805645, PR #1 merged; MC-1/MC-2/MC-7 observed ([D](phase4-d.md)) |
 | Should fix | Gate job could be conditionally skipped (`github.ref` condition), and GitHub treats a skipped job as a successful required check. | Fixed (`bd636a0`); verified in C and D runs |
-| Should fix | A cancelled run could end with every gate step skipped and the job reporting success. | Fixed (`Enforce gate outcome`); the step's success was observed on GitHub. Behaviour on an actual cancellation is unobserved (not approved) |
+| Should fix | A cancelled run could end with every gate step skipped and the job reporting success. | Fixed (`Enforce gate outcome`). An actual cancellation on GitHub produced a failed `quality-gate` and a refused merge |
 | Should fix | CI adapter's needs-binding and scope-set checks were untested TypeScript. | Fixed: I06-27/28 with mutation check; 141 required |
 | Should fix | Checked-out tree was not asserted against `GITHUB_SHA`. | Fixed in all nine jobs |
 | Should fix | Status lines in README / roadmap / mapping did not reflect the C/D state. | Fixed; historical records kept |
 | Nit | `collector.ts`, `cli.ts` and `ci.ts` use dense single-line style, which makes them harder to review than their size suggests. | Not changed. Behaviour is covered by 46 gate tests; reformatting now would only churn verified code |
 | Nit | Pinned Node `v22.24.0` appears in `.node-version`, `package.json` engines and `collector.ts`. | Not changed; any drift fails closed |
 | Future | Seven legacy manual workflows (M0–M2c, Phase 4 A/B) duplicate the integrated gate. The plan keeps them until the replacement is proven and a separate review approves their removal. | Not changed |
-| Future | Required checks are per head SHA. The same head in another PR shows the earlier result (observed in D). The strict policy in the proposed ruleset addresses this. | Requires ruleset |
+| Future | Required checks are per head SHA. The same head in another PR shows the earlier result (observed in D). | Mitigated by the strict policy now enforced (a behind PR was refused) |
 | Future | Trust model: a PR can modify the workflow, manifests and gate. Review is the control; there is no attestation. A CODEOWNERS file plus required review is only meaningful with a second maintainer. | Out of scope |
 
 ## Test strategy
@@ -45,4 +45,4 @@ Domain policy is pure. The use case owns decision order. Adapters own HTTP and S
 
 ## Developer experience
 
-The README explains purpose, structure, diagrams, status, reproduction commands, safety conditions and where the evidence lives. [Local run](local-run.md) maps each scope to its command and workflow. The remaining gap is the Blocker above.
+The README explains purpose, structure, diagrams, status, reproduction commands, safety conditions and where the evidence lives. [Local run](local-run.md) maps each scope to its command and workflow. After the ruleset, all changes go through PRs; [D](phase4-d.md) records the recovery command.

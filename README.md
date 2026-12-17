@@ -21,9 +21,9 @@
 | 4 A | G-01 純粋なGate判定（U-02, 18 Case） | Complete — [A](docs/phase4-a.md) |
 | 4 B | G-02/G-03 収集・診断（I-06, 26 Case） | Complete — [B](docs/phase4-b.md) |
 | 4 C | 8 Jobを統合したQuality Gate（必須141項目） | Complete — 同一commit・単一Runで141/141成功、9 Artifact独立検証 [C](docs/phase4-c.md) |
-| 4 D | Merge Contract（PR必須Check + Ruleset） | **一部検証済み。** 実PRでGateの成功、テスト失敗・static失敗時のskip・Artifact欠落の検出を確認。**Rulesetは未適用のため、Merge拒否は未検証** — [D](docs/phase4-d.md) |
+| 4 D | Merge Contract（PR必須Check + Ruleset） | Complete — 実GitHub上で、古い成功のみ・未検証revision・失敗/cancel・admin直接pushのMerge拒否と、成功後のMerge許可を確認 [D](docs/phase4-d.md) |
 
-**現時点でMerge Enforcementは有効ではありません。** Quality Gateは、手動実行（Run [50051188942](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50051188942)）と実PR（[#1](https://github.com/yosukeSugimura/quality-architecture-lab/pull/1)、検証用 #2）で検証済みです。ただし`main`には保護設定がなく、Gateが失敗したPRもGitHub上ではMergeできる状態です。PR-1（PRで実行するTrigger）も未Mergeです。
+**Merge Enforcementは有効です。** `main` にはRuleset（必須Check `quality-gate`、最新revision必須、管理者を含めbypassなし）を適用しています。すべての変更はPRを経由し、Quality Gateが成功した場合にだけMergeできます。
 
 ## Product と Architecture
 
@@ -116,7 +116,7 @@ flowchart TD
 
 GitHubは、条件によってskipされたJobをRequired Check上「Success」として扱います。また `always()` のJobはrunがcancelされても実行されます。このため `quality-gate` Jobには条件を付けず、最終stepで評価結果を強制します。skipやcancelが成功として報告されることはありません。
 
-## Merge Contract（Gateは実PRで検証済み・Rulesetは未適用）
+## Merge Contract（適用済み・実GitHub上で検証済み）
 
 ```mermaid
 flowchart LR
@@ -125,7 +125,7 @@ flowchart LR
     RS -->|failure / cancelled / pending / 未報告| B[Merge不可]
 ```
 
-設計、適用手順、復旧方法、実GitHub上での検証計画は [Phase 4 D](docs/phase4-d.md) にまとめています。適用と実測が完了するまでは「保証済み」と記載しません。
+設計、Ruleset、実GitHub上の検証結果（直接pushの拒否、古い成功しかない場合・未検証revision・失敗/cancelのMerge拒否、成功後のMerge許可）、復旧方法は [Phase 4 D](docs/phase4-d.md) にまとめています。
 
 ## 再現方法
 
@@ -143,7 +143,7 @@ npm run test:integration:db-failure  # 2
 node --experimental-strip-types --test --test-reporter=tap verification/safety.test.mjs  # 11
 ```
 
-前提と安全条件は [Local run](docs/local-run.md) を参照してください。CIでの統合実行は [Quality Gate workflow](.github/workflows/quality-gate.yml)（現在は手動実行のみ）です。
+前提と安全条件は [Local run](docs/local-run.md) を参照してください。CIでの統合実行は [Quality Gate workflow](.github/workflows/quality-gate.yml)（mainへのPRで自動実行し、手動実行も可能）です。
 
 ## Evidenceの見方
 
