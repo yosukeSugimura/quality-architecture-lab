@@ -29,9 +29,12 @@ Status: source review and independent manual workflow ready / execution pending.
 | I06-23 | symlink evidence rejected |
 | I06-24 | output write failure returns nonzero |
 | I06-25 | malformed TAP plan or numbering fails |
-
 | I06-26 | actual Node TAP flat and nested subprocess reports |
 
 ## Review and independent execution
 
 Fixed flat subtest header handling, nested parent duration YAML, dangling subtest plan, exact exit syntax and report-name validation. I06-26 runs real node:test subprocesses with synthetic cases, not Docker; actual archived report compatibility remains to be confirmed. Existing U-02 entries unchanged. Independent [Phase 4 B Gate Integration](../.github/workflows/phase4-b-gate-integration.yml) manual main-only, pinned Node and actions, read-only, static first, no Docker/DB. Artifact phase4-b-evidence-<run_id>-<attempt>, six files (required-gate-cases.json, run.json, static.log/static.exit, integration.tap/integration.exit), 7 days. Acceptance: all 26 exact gate-integration names, plan 1..26, zero failure/skip/cancel/todo, both exits 0, actual ZIP digest/CRC, exact manifest blob, trusted identity and independent successful job. No workflow dispatched. C owns trusted scope plan, actual transport and static-only integration. No enforcement claim.
+
+## Run #1 failure and correction (2026-12-17)
+
+[Run #1](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50010411286), job 154158389790, tested commit `53671007271eb714aba751ce7751a2ff5749520b`: Node v22.24.0 and full typecheck passed, I-06 21/26 pass, 5 fail (01/07/08/18/26), artifact upload succeeded. Log evidence shows INVALID_REPORT for valid flat and nested reports; 07/08 fail their positive control. YAML diagnostic keys are at the same indentation as the markers, not deeper. Correct collector grammar without changing success criteria; reject dedented fields, structural markers and embedded TAP result/plan lines; extend existing I06-25 with malformed YAML checks. All 26 case names and manifest unchanged. Fixed-runtime rerun required; historical failed run remains evidence, not acceptance. No workflow changes or dispatch.

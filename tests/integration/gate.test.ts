@@ -201,7 +201,7 @@ test("I06-24 output write failure returns nonzero",t=>{
 test("I06-25 malformed TAP plan or numbering fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
   
-  for(const bad of [report.replace("1..2","1..3"),report.replace("ok 2 -","ok 3 -"),report.replace("TAP version 13","TAP version 12"),report+"Bail out!\n"]){put("unit.tap",bad);assert.equal(collect(scope,dir,"success",true).pass,false);}
+  for(const bad of [report.replace("1..2","1..3"),report.replace("ok 2 -","ok 3 -"),report.replace("TAP version 13","TAP version 12"),report+"Bail out!\n",report.replace("  duration_ms: 1"," duration_ms: 1"),report.replace("  duration_ms: 1","  ok 9 - hidden"),report.replace("  ...\n",""),report.replace("  duration_ms: 1","  ---")]){put("unit.tap",bad);assert.equal(collect(scope,dir,"success",true).pass,false);}
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 

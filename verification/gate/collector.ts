@@ -39,7 +39,16 @@ function tap(raw:string,scope:Scope):Result[] {
   let rootPlan=false,childPlan=false,parent=false,parentStart=false,yaml=false,yamlIndent="",pending:string|undefined,afterResult=false,lastIndent="";
   const indent=scope.parent?"    ":"";
   for(const line of lines.slice(header+1)){
-    if(yaml){if(line===yamlIndent+"..."){yaml=false;}else if(!line.startsWith(yamlIndent+" "))throw Error("yaml");continue;}
+    if(yaml){
+      if(line===yamlIndent+"..."){yaml=false;continue;}
+      if(!line.startsWith(yamlIndent))throw Error("yaml indentation");
+      const field=line.slice(yamlIndent.length);
+      // Node TAP emits diagnostic keys at the marker's indentation.
+      // Deeper lines are opaque YAML values, never TAP results.
+      if(!/^(?:[A-Za-z_][A-Za-z0-9_-]*:| +\S| *$)/.test(field))throw Error("yaml field");
+      if(/^ *(?:---|\.\.\.|(?:not ok|ok)\b|Bail out!|\d+\.\.\d+)/.test(field))throw Error("yaml structure");
+      continue;
+    }
     const y=/^( +)---$/.exec(line);if(y){if(!afterResult||y[1]!==lastIndent+"  ")throw Error("yaml");yaml=true;yamlIndent=y[1];afterResult=false;continue;}
     if(!line)continue;
     afterResult=false;
@@ -57,7 +66,6 @@ function tap(raw:string,scope:Scope):Result[] {
     if(scope.parent&&line.startsWith("    # ")&&!line.startsWith("    # Subtest: ")){if(!parentStart||parent||rootPlan)throw Error("parent diagnostic");diagnostics.add(line.slice(6));continue;}
     if(rootPlan||childPlan)throw Error("order");
     if(line.startsWith(indent+"# Subtest: ")){if(scope.parent&&!parentStart)throw Error("parent start");if(pending)throw Error("subtest");pending=line.slice(indent.length+11);continue;}
-    if(scope.parent&&line.startsWith("    # ")){if(!parentStart)throw Error("parent start");diagnostics.add(line.slice(6));continue;}
     const m=/^( *)(not ok|ok) ([1-9][0-9]*) - (.+)$/.exec(line);
     if(!m||m[1]!==indent||(scope.parent&&!parentStart)||Number(m[3])!==results.length+1||m[4]!==pending||!names.has(m[4]))throw Error("result");
     results.push({id:names.get(m[4])!,status:m[2]==="ok"?"pass":"fail"});pending=undefined;afterResult=true;lastIndent=indent;
