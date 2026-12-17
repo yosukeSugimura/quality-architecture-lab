@@ -24,6 +24,7 @@ jobs:
           node-version-file: .node-version
       - name: Install locked dependencies
         run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(node --version)" = "v$(cat .node-version)"
           node --version
           npm --version
@@ -67,6 +68,7 @@ jobs:
           node-version-file: .node-version
       - name: Install locked dependencies
         run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(node --version)" = "v$(cat .node-version)"
           node --version
           npm --version
@@ -110,6 +112,7 @@ jobs:
           node-version-file: .node-version
       - name: Install locked dependencies
         run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(node --version)" = "v$(cat .node-version)"
           node --version
           npm --version
@@ -153,6 +156,7 @@ jobs:
           node-version-file: .node-version
       - name: Install locked dependencies
         run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(node --version)" = "v$(cat .node-version)"
           node --version
           npm --version
@@ -213,6 +217,7 @@ jobs:
           node-version-file: .node-version
       - name: Install locked dependencies
         run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(node --version)" = "v$(cat .node-version)"
           node --version
           npm --version
@@ -273,6 +278,7 @@ jobs:
           node-version-file: .node-version
       - name: Install locked dependencies
         run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(node --version)" = "v$(cat .node-version)"
           node --version
           npm --version
@@ -335,6 +341,7 @@ jobs:
           node-version-file: .node-version
       - name: Install locked dependencies
         run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(node --version)" = "v$(cat .node-version)"
           node --version
           npm --version
@@ -378,6 +385,7 @@ jobs:
           node-version-file: .node-version
       - name: Install locked dependencies
         run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(node --version)" = "v$(cat .node-version)"
           node --version
           npm --version
@@ -403,7 +411,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   quality-gate:
-    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    # Never conditionally skipped: a skipped job reports Success to required
+    # checks. Non-main dispatch skips static, which this job then rejects.
+    if: ${{ always() }}
     needs: [static, product-unit, http-port, real-db, db-failure, safety, gate-unit, gate-integration]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -421,6 +431,7 @@ jobs:
           node-version-file: .node-version
       - name: Install locked dependencies
         run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(node --version)" = "v$(cat .node-version)"
           node --version
           npm --version
@@ -434,6 +445,7 @@ jobs:
           path: ${{ runner.temp }}/gate-input
           merge-multiple: false
       - name: Evaluate required evidence
+        id: evaluate
         if: ${{ !cancelled() }}
         env:
           GATE_NEEDS: ${{ toJSON(needs) }}
@@ -446,6 +458,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: cat "$RUNNER_TEMP/gate-output/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Retain gate decision
+        id: retain
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -453,3 +466,11 @@ jobs:
           path: ${{ runner.temp }}/gate-output/
           if-no-files-found: error
           retention-days: 7
+      # always() keeps this job running on cancellation; without this step a
+      # cancelled run could finish with every step skipped and report success.
+      - name: Enforce gate outcome
+        if: ${{ always() }}
+        env:
+          EVALUATE: ${{ steps.evaluate.outcome }}
+          RETAIN: ${{ steps.retain.outcome }}
+        run: test "$EVALUATE" = success && test "$RETAIN" = success

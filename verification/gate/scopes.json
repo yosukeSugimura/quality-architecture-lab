@@ -66,7 +66,7 @@
     "job": "gate-integration",
     "layer": "gate-integration",
     "manifestName": "required-gate-cases.json",
-    "count": 26,
+    "count": 28,
     "report": "integration",
     "command": "npm run test:integration:gate"
   }

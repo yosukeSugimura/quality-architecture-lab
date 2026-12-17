@@ -441,6 +441,26 @@
       "required": true,
       "source": "tests/integration/gate.test.ts",
       "testName": "I06-26 actual Node TAP flat and nested subprocess reports"
+    },
+    {
+      "id": "I06-27",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-27 CI adapter binds exact required job outcomes"
+    },
+    {
+      "id": "I06-28",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-28 CI adapter accepts only exact current attempt scope set"
     }
   ]
 }

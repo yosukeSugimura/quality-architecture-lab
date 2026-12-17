@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import type {TestContext} from "node:test";
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,unlinkSync,symlinkSync} from "node:fs";
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,unlinkSync,symlinkSync,renameSync,cpSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {collect} from "../../verification/gate/collector.ts";
 import type {Scope,Identity} from "../../verification/gate/collector.ts";
 import {run} from "../../verification/gate/cli.ts";
+import {postgresImage} from "../../src/infrastructure/lab-db.ts";
 const identity:Identity={commit:"a".repeat(40),runId:"123",attempt:"1",job:"gate-unit",node:"v22.24.0",layer:"gate-unit",staticCheck:"STATIC-TYPECHECK"};
 const items=[{id:"U02-01",testName:"U02-01 one",guarantees:["U-02"]},{id:"U02-02",testName:"U02-02 two",guarantees:["U-02"]}];
 const manifest=Buffer.from(JSON.stringify({cases:items}));
@@ -218,4 +219,73 @@ test("I06-26 actual Node TAP flat and nested subprocess reports",t=>{
     if(nested)db();put("unit.tap",r.stdout);
     assert.deepEqual(collect(nested?dbScope:scope,dir,"success",true),{pass:true,issues:[]});
   }
+});
+
+// C adapter: the real ci.ts subprocess with the reviewed eight-scope plan. Its own
+// prepare mode produces manifest/identity; synthetic reports complete each scope.
+// The full positive control (exit 0) makes every rejection below attributable.
+type Plan={job:string;layer:string;manifestName:string;report:string;parent?:string;cleanup?:string;physicalReplacement?:boolean};
+function adapterFixture(t:TestContext) {
+  const root=mkdtempSync(join(tmpdir(),"gate-adapter-"));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const plans:Plan[]=JSON.parse(readFileSync("verification/gate/scopes.json","utf8"));
+  const ctx={GITHUB_SHA:"c".repeat(40),GITHUB_RUN_ID:"456",GITHUB_RUN_ATTEMPT:"2"};
+  const exec=(args:string[],env:Record<string,string>)=>spawnSync(process.execPath,["--experimental-strip-types","verification/gate/ci.ts",...args],{encoding:"utf8",timeout:20000,env:{PATH:process.env.PATH??"",...ctx,...env}});
+  const input=join(root,"input");
+  const dirOf=(job:string,attempt=ctx.GITHUB_RUN_ATTEMPT)=>join(input,"evidence-"+job+"-"+ctx.GITHUB_RUN_ID+"-"+attempt);
+  for(const p of plans){
+    const dir=dirOf(p.job);
+    assert.equal(exec(["prepare",dir],{GITHUB_JOB:p.job}).status,0,"adapter prepare requires the pinned Node runtime");
+    const write=(name:string,value:string)=>writeFileSync(join(dir,name),value);
+    if(p.report==="static"){write("static.log","> tsc --noEmit\n");write("static.exit","0\n");continue;}
+    const entries:{layer?:string;testName:string}[]=JSON.parse(readFileSync(join("verification",p.manifestName),"utf8")).cases;
+    const names=entries.filter(e=>p.manifestName==="required-safety-cases.json"||e.layer===p.layer).map(e=>e.testName);
+    const diagnostics=p.cleanup?["# PostgreSQL server_version_num=160016",...(p.physicalReplacement?["# M0 real physical replacement verified"]:[]),"# "+p.cleanup].map(x=>x+"\n").join(""):"";
+    const body=names.map((name,i)=>block(i+1,name,p.parent?"    ":"")).join("");
+    write(p.report+".tap",p.parent
+      ?"TAP version 13\n# Subtest: "+p.parent+"\n"+body+"    1.."+names.length+"\n"+diagnostics+"ok 1 - "+p.parent+"\n  ---\n  duration_ms: 2\n  ...\n1..1\n"+totals(names.length+1)
+      :"TAP version 13\n"+body+diagnostics+"1.."+names.length+"\n"+totals(names.length));
+    write(p.report+".exit","0\n");
+    if(p.cleanup){write("postgres-image.txt",postgresImage+"\n");write("image-digests.json",JSON.stringify(["postgres@"+postgresImage.split("@")[1]]));}
+  }
+  const needs=Object.fromEntries(plans.map(p=>[p.job,{result:"success",outputs:{}}]));
+  let n=0;
+  const gate=(needsValue:unknown=needs,transport="success")=>{
+    const out=join(root,"out-"+n++);mkdirSync(out);
+    const r=exec(["gate",input],{GATE_NEEDS:typeof needsValue==="string"?needsValue:JSON.stringify(needsValue),GATE_TRANSPORT:transport,GATE_OUTPUT:out});
+    let codes:string[]|undefined;
+    try{const d=JSON.parse(readFileSync(join(out,"gate.json"),"utf8"));assert.equal(d.pass,r.status===0);codes=d.issues.map((i:{code:string;job?:string})=>i.code+":"+i.job).sort();}catch{codes=undefined;}
+    return {status:r.status,codes};
+  };
+  const all=(code:string)=>plans.map(p=>code+":"+p.job).sort();
+  return {root,plans,needs,gate,all,dirOf};
+}
+
+test("I06-27 CI adapter binds exact required job outcomes",t=>{
+  const {needs,gate,all}=adapterFixture(t);
+  assert.deepEqual(gate(),{status:0,codes:[]});
+  const {safety,...missing}=needs;
+  for(const bad of [missing,{...needs,extra:{result:"success"}}])assert.deepEqual(gate(bad),{status:1,codes:all("JOB_NOT_SUCCESS")});
+  for(const result of ["failure","skipped","cancelled"])assert.deepEqual(gate({...needs,"real-db":{result}}),{status:1,codes:["JOB_NOT_SUCCESS:real-db"]});
+  assert.equal(gate("not json").status,1);
+  assert.deepEqual(gate(),{status:0,codes:[]});
+});
+
+test("I06-28 CI adapter accepts only exact current attempt scope set",t=>{
+  const {root,gate,all,dirOf}=adapterFixture(t);
+  assert.deepEqual(gate(),{status:0,codes:[]});
+  for(const transport of ["failure","skipped",""])assert.deepEqual(gate(undefined,transport),{status:1,codes:all("TRANSPORT_FAILED")});
+  const moved=join(root,"moved");
+  renameSync(dirOf("real-db"),moved);
+  assert.deepEqual(gate(),{status:1,codes:all("TRANSPORT_FAILED")});
+  writeFileSync(dirOf("real-db"),"not a directory");
+  assert.deepEqual(gate(),{status:1,codes:all("TRANSPORT_FAILED")});
+  unlinkSync(dirOf("real-db"));renameSync(moved,dirOf("real-db"));
+  cpSync(dirOf("static"),dirOf("static","1"),{recursive:true});
+  assert.deepEqual(gate(),{status:1,codes:all("TRANSPORT_FAILED")});
+  rmSync(dirOf("static","1"),{recursive:true});
+  const identity=join(dirOf("gate-unit"),"run.json"),current=readFileSync(identity,"utf8");
+  writeFileSync(identity,current.replace('"attempt": "2"','"attempt": "1"'));
+  assert.deepEqual(gate(),{status:1,codes:["IDENTITY_MISMATCH:gate-unit"]});
+  writeFileSync(identity,current);
+  assert.deepEqual(gate(),{status:0,codes:[]});
 });

@@ -14,7 +14,8 @@ function identity(p:Plan){return {...context,job:p.job,node:process.version,laye
 function scopes(){
   const all=new Set<string>();const used=new Set<string>();
   const sources=new Map(manifests.map(name=>{const bytes=readFileSync(join("verification",name));const parsed=JSON.parse(bytes.toString("utf8"));const entries:Entry[]=[...(parsed.cases??[]),...(parsed.checks??[])];for(const e of entries){if(e.required!==true||all.has(e.id))throw Error("manifest");all.add(e.id);}return [name,{bytes,entries}] as const;}));
-  if(plans.length!==8||new Set(plans.map(p=>p.job)).size!==8||all.size!==139)throw Error("plan");
+  // Every reviewed manifest entry must be owned by exactly one of the eight reviewed scopes.
+  if(plans.length!==8||new Set(plans.map(p=>p.job)).size!==8||all.size!==plans.reduce((n,p)=>n+p.count,0))throw Error("plan");
   const result=plans.map(p=>{const source=sources.get(p.manifestName);if(!source)throw Error("manifest");const entries=source.entries.filter(e=>p.manifestName==="required-safety-cases.json"||e.layer===p.layer);if(entries.length!==p.count)throw Error("count");
     const cases=entries.map(e=>{if(used.has(e.id))throw Error("duplicate");used.add(e.id);return {id:e.id,testName:p.report==="static"?e.id+" typecheck":e.testName,guarantees:e.guarantees??[]};});
     const scope:Scope={identity:identity(p),cases,manifestName:p.manifestName,manifest:source.bytes,report:p.report,static:p.report==="static",...(p.parent?{parent:p.parent}:{}),...(p.cleanup?{database:{image:postgresImage,version:"160016",cleanup:p.cleanup,physicalReplacement:p.physicalReplacement}}:{}),...(p.lockfile?{lockfile:readFileSync("package-lock.json")}:{})};return scope;});
