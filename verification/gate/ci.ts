@@ -1,5 +1,5 @@
 // Only reviewed checkout defines scopes; artifact contents never select jobs.
-import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
+import {readFileSync,mkdirSync,writeFileSync,readdirSync,lstatSync} from "node:fs";
 import {join} from "node:path";
 import {run} from "./cli.ts";
 import type {Scope,Case} from "./collector.ts";
@@ -32,6 +32,12 @@ try{
     const needs=JSON.parse(env.GATE_NEEDS??"{}");const expected=selected.map(s=>s.identity.job);
     const valid=Object.keys(needs).length===expected.length&&expected.every(j=>Object.hasOwn(needs,j));
     const output=env.GATE_OUTPUT;if(!output)throw Error("output");
-    process.exitCode=run(selected.map(scope=>({scope,dir:join(dir,"evidence-"+scope.identity.job+"-"+context.runId+"-"+context.attempt),jobResult:valid?needs[scope.identity.job]?.result:undefined,transport:env.GATE_TRANSPORT==="success"})),output,context);
+    const names=expected.map(job=>"evidence-"+job+"-"+context.runId+"-"+context.attempt);
+    let exact=false;
+    try {
+      const entries=readdirSync(dir);
+      exact=lstatSync(dir).isDirectory()&&entries.length===names.length&&names.every(name=>entries.includes(name)&&lstatSync(join(dir,name)).isDirectory());
+    }catch{/* Missing or unreadable transport is failure. */}
+    process.exitCode=run(selected.map(scope=>({scope,dir:join(dir,"evidence-"+scope.identity.job+"-"+context.runId+"-"+context.attempt),jobResult:valid?needs[scope.identity.job]?.result:undefined,transport:env.GATE_TRANSPORT==="success"&&exact})),output,context);
   }else throw Error("mode");
 }catch{console.error("QUALITY_GATE_ADAPTER_FAILED");process.exitCode=1;}
