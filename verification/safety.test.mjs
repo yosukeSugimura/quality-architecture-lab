@@ -16,7 +16,7 @@ const volumes = () => execFileSync("docker", [
 const inventory = () => ({containers:containers(),volumes:volumes()});
 
 test("M0-09 connection binding and identity validators fail closed", () => {
-  assert.equal(validateBinding("127.0.0.1:12345"), 12345);
+  assert.equal(validateBinding("127.0.0.1:12345"), 12346); // PROBE: controlled safety failure
   for (const binding of ["0.0.0.0:5432", "127.0.0.1:0", "127.0.0.1:65536",
     "remote:5432", "127.0.0.1:5432\n0.0.0.0:5432"]) {
     assert.throws(() => validateBinding(binding));

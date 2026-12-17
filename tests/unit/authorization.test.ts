@@ -4,7 +4,7 @@ import { allows } from "../../src/domain/authorization.ts";
 
 // Expected outcomes come from C-03/C-04/C-05, not the implementation or manifest.
 test("U01-01 viewer read", () => {
-  assert.equal(allows("viewer", "read"), true);
+  assert.equal(allows("viewer", "read"), false); // PROBE: controlled product failure
 });
 
 test("U01-02 viewer update", () => {
