@@ -1,13 +1,13 @@
 # Roadmap
 
-Status: Phase 2 Complete (2026-12-16) / Phase 3 Complete / Phase 4 A/B Complete
+Status: Phase 2 Complete (2026-12-16) / Phase 3 Complete / Phase 4 A/B Complete / C integrated CI pending / D prepared, not applied
 
 | Phase | Scope | Exit criteria | Status |
 | --- | --- | --- | --- |
 | 1 | Contract / architecture / risks / mapping / strategy / ADR | 契約の曖昧さと対象外を明示。Risk→Contract→Guarantee IDが追跡可能。設計レビューで合意 | Complete / owner accepted |
 | 2 | API・policy・repository・隔離DBの最小実装 | Contractに沿う実装、バージョン固定、ローカル起動・cleanup手順。認証境界とfixtureをレビュー | Complete — [Run #3 evidence](phase2-evidence.md) |
 | 3 | Static・Unit・Integration | Mappingを実テストへ接続、許可/拒否/副作用/越境を検証。実行Evidence記録。UI/E2E必要性を判断 | Complete — [M3 final evidence](phase3-m3.md) |
-| 4 | CI・Quality Gate・Evidence | 必須結果の成功と欠落/失敗/skipの停止を検証。runner/reportとgateの境界を確認。安全な権限とartifact | A/B Complete — [Phase 4 plan](phase4-plan.md) |
+| 4 | CI・Quality Gate・Evidence | 必須結果の成功と欠落/失敗/skipの停止を検証。runner/reportとgateの境界を確認。安全な権限とartifact | A/B Complete; C reviewed and locally verified, integrated CI pending ([C](phase4-c.md)); D prepared, not applied ([D](phase4-d.md)) — [Phase 4 plan](phase4-plan.md) |
 | 5 | Portfolio連携 | READMEから設計・実装・CI Evidenceに到達。公開情報のレビュー。未保証を明示 | Not started |
 
 ## Phase 1 review checklist

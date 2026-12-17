@@ -1,6 +1,6 @@
 # Phase 4 — Quality Gate / CI Evidence
 
-Status: Owner approved / A/B Complete / C planned (2026-12-17). Baseline: [Phase 3 final evidence](phase3-m3.md), tested SHA `e2e4cdd459bd5738b5b19a8bd964fe8639257bbe`. 95 required items, all verified. This plan is not an execution or enforcement claim.
+Status: Owner approved / A/B Complete / C implemented, integrated CI pending / D prepared (2026-12-17). Baseline: [Phase 3 final evidence](phase3-m3.md), tested SHA `e2e4cdd459bd5738b5b19a8bd964fe8639257bbe`. 95 required items, all verified. This plan is not an execution or enforcement claim.
 
 ## Objective and scope
 
@@ -55,3 +55,7 @@ Use controlled test PR/branch with explicit permission, never mutate shared runt
 Milestone A implemented: [source review and required cases](phase4-a.md). Fixed-runtime typecheck, 18 U-02 cases and independent Artifact verification complete; B now independently verified; C/D not implemented. Existing workflows and branch protection unchanged.
 
 Milestone B Complete: 26 required I-06 cases Verified; [B final evidence](phase4-b.md). Existing Product/Safety archive compatibility and actual CI integration are C work. D not implemented.
+
+## Current status (2026-12-17)
+
+C: review fixes (gate never conditionally skipped; cancellation fails closed; checkout commit asserted), I06-27/28 added (required set 141), historical archive compatibility and local fixed-runtime regression recorded in [C](phase4-c.md); integrated CI run pending. D: Merge Contract, PR-trigger branch, proposed ruleset and verification plan in [D](phase4-d.md); nothing applied.

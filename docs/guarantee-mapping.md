@@ -97,3 +97,7 @@ All seven Phase 3 guarantees Verified on `e2e4cdd459bd5738b5b19a8bd964fe8639257b
 U-02 → G-01: 18 required gate-unit cases in [required-gate-cases.json](../verification/required-gate-cases.json), [gate.test.ts](../tests/unit/gate.test.ts), [decision.ts](../verification/gate/decision.ts). Verified — [A final evidence](phase4-a.md). I-06 and G-02/G-03 verified within B tooling scope; CI integration remains C. Existing Product and Safety manifests unchanged. See [A review](phase4-a.md).
 
 Milestone B Complete: 26 required I-06 cases Verified; [B final evidence](phase4-b.md). Existing Product/Safety archive compatibility and actual CI integration are C work. D not implemented.
+
+## Current status (2026-12-17)
+
+Required set is now 141 (I-06 26 → 28: I06-27/28 cover the C adapter's needs binding and scope-set acceptance). Every required manifest entry maps to exactly one Quality Gate job; every Guarantee ID except E-01 (Conditional, no UI) has required cases. U-02/I-06 statuses above remain tied to their A/B tested commits. Integrated same-commit CI evidence for all 141 items is pending ([Phase 4 C](phase4-c.md)). Merge enforcement is prepared, not applied ([Phase 4 D](phase4-d.md)).
