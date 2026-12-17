@@ -1,6 +1,6 @@
 # Phase 4 — Quality Gate / CI Evidence
 
-Status: Owner approved / A Complete / B planned (2026-12-17). Baseline: [Phase 3 final evidence](phase3-m3.md), tested SHA `e2e4cdd459bd5738b5b19a8bd964fe8639257bbe`. 95 required items, all verified. This plan is not an execution or enforcement claim.
+Status: Owner approved / A/B Complete / C planned (2026-12-17). Baseline: [Phase 3 final evidence](phase3-m3.md), tested SHA `e2e4cdd459bd5738b5b19a8bd964fe8639257bbe`. 95 required items, all verified. This plan is not an execution or enforcement claim.
 
 ## Objective and scope
 
@@ -52,6 +52,6 @@ Use controlled test PR/branch with explicit permission, never mutate shared runt
 - Existing manual validation routes kept until successful migration; only remove confirmed redundant execution routes with separate review.
 - No deploy, migration, shared DB, cloud credential or UI work. Phase 4 Complete only after evidence acceptance. Phase 5 portfolio presentation separately planned.
 
-Milestone A implemented: [source review and required cases](phase4-a.md). Fixed-runtime typecheck, 18 U-02 cases and independent Artifact verification complete; B–D not implemented. CI and branch protection unchanged.
+Milestone A implemented: [source review and required cases](phase4-a.md). Fixed-runtime typecheck, 18 U-02 cases and independent Artifact verification complete; B now independently verified; C/D not implemented. Existing workflows and branch protection unchanged.
 
-Milestone B initial Collector/Diagnostic implementation and 25 I-06 cases: [B review](phase4-b.md). Execution and actual reporter compatibility pending; C/D not implemented.
+Milestone B Complete: 26 required I-06 cases Verified; [B final evidence](phase4-b.md). Existing Product/Safety archive compatibility and actual CI integration are C work. D not implemented.

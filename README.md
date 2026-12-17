@@ -4,7 +4,7 @@
 
 架空のマルチテナント型リソース管理APIを題材に、Risk / ContractからTest Strategy、CI、Evidenceまでを設計・検証する個人の技術実験です。勤務先のコード、データ、内部仕様は使用しません。
 
-**Status: Phase 2 Complete（2026-12-16） / Phase 3 Complete（2026-12-16） / Phase 4 Milestone A Complete.** 同一commitの5経路でProduct 83 Case、Static 1、Safety 11の必須95項目が成功。7 Product GuaranteeのEvidenceと重複整理を確認済み。Phase 4の純粋なGate判定とU-02の18 Case・Artifact照合を完了。収集・CI統合・merge制御は未実装。
+**Status: Phase 2 Complete（2026-12-16） / Phase 3 Complete（2026-12-16） / Phase 4 Milestones A/B Complete.** 同一commitの5経路でProduct 83 Case、Static 1、Safety 11の必須95項目が成功。7 Product GuaranteeのEvidenceと重複整理を確認済み。Phase 4の純粋なGate判定とU-02の18 Case・Artifact照合を完了。Collector / Diagnosticの26 Caseも固定Runtimeで検証済み。CI統合・merge制御は未実装。
 
 ## 読む順序
 
@@ -39,4 +39,4 @@
 
 [Portfolio](https://yosukesugimura.github.io/portfolio/)
 
-Milestone B initial Collector/Diagnostic implementation and 25 I-06 cases: [B review](docs/phase4-b.md). Execution and actual reporter compatibility pending; C/D not implemented.
+Milestone B Complete: 26 required I-06 cases Verified; [B final evidence](docs/phase4-b.md). Existing Product/Safety archive compatibility and actual CI integration are C work. D not implemented.
