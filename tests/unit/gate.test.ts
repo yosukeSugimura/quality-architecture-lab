@@ -8,7 +8,7 @@ function reject(expected:unknown,actual:unknown,reasons:unknown) {
 }
 
 test("U02-01 exact successful set passes regardless of order", () => {
-  const expected = Object.freeze(["A","B"]); const actual = Object.freeze([Object.freeze({id:"B",status:"pass"}),Object.freeze({id:"A",status:"pass"})]); assert.deepEqual(decide(expected,actual),{pass:false,reasons:[]}); // PROBE: controlled gate-test failure
+  const expected = Object.freeze(["A","B"]); const actual = Object.freeze([Object.freeze({id:"B",status:"pass"}),Object.freeze({id:"A",status:"pass"})]); assert.deepEqual(decide(expected,actual),{pass:true,reasons:[]});
 });
 
 test("U02-02 missing required result fails", () => {
