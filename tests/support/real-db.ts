@@ -33,6 +33,14 @@ function inventory() {
   return {containers:docker("ps","-aq","--filter","label=quality.lab.owner"),volumes:docker("volume","ls","-q")};
 }
 
+// 実DB Suiteの共通基盤。
+// - DBは startDatabase が起動する、この実行だけが所有する使い捨てコンテナ。
+// - 実行前後で、lab label付きコンテナとvolumeのinventoryが一致することを確認する（Cleanup / Resource Leak の検証）。
+//   inventoryの比較は、他の作業が同時にコンテナを作らない専用のDocker環境でのみ意味を持つ。
+// - snapshot は Repository とは別のSQLで全行を読む。Repositoryと同じtenant条件の漏れを
+//   期待値側に持ち込まないため。
+// - "PostgreSQL server_version_num=..." と Cleanup完了の行は、Quality Gate が Runtime / Cleanup
+//   Evidence として照合する（文言を変えるとGateが失敗する）。
 export async function realDbSuite(t:TestContext, milestone:"M2b"|"M2c" = "M2b") {
   // Only run on an explicitly selected isolated, quiet Docker runner.
   const before = inventory();

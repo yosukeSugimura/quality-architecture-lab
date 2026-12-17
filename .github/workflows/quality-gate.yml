@@ -16,7 +16,14 @@ concurrency:
   group: quality-gate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# 構成: static（1回）→ 7つの検証Job（並列・独立）→ quality-gate（最終判定）。
+# 各検証Jobは自分の Scope のEvidenceを Artifact として残し、quality-gate がそれを
+# Job の実際の結果（needs）と突き合わせて判定する。Jobが成功しただけでは合格にしない:
+# 実行されたCaseの集合・Manifest・識別情報・Runtime・Cleanup まで確認できて初めて合格。
+# 詳細: docs/phase4-c.md（判定内容）、docs/phase4-d.md（Merge Contract）。
 jobs:
+  # typecheck（STATIC-TYPECHECK）はこのJobで1回だけ実行する。失敗すると依存する全Jobが
+  # skip され、quality-gate は skip を成功とは扱わないため不合格になる。
   static:
     # Manual runs only from main; PR runs test the PR merge commit (GITHUB_SHA).
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
@@ -42,6 +49,8 @@ jobs:
           npm --version
           npm ci --ignore-scripts --no-audit --no-fund
           git diff --exit-code -- package.json package-lock.json .node-version
+      # テストを実行する前に、Manifest と識別情報（Commit / Run / Attempt / Job / Node）を
+      # レビュー済みCheckoutと GITHUB_* から書く（verification/gate/ci.ts prepare）。
       - name: Prepare evidence
         id: evidence
         run: node --experimental-strip-types verification/gate/ci.ts prepare "$RUNNER_TEMP/gate-evidence"
@@ -53,6 +62,8 @@ jobs:
           set -e
           printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/gate-evidence/static.exit"
           test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      # テストが失敗してもEvidenceは残す（!cancelled()）。失敗の判定と診断は quality-gate が行う。
+      # Artifact名に run_id と run_attempt を含め、別の実行・再実行のEvidenceと区別する。
       - name: Retain scoped evidence
         if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -61,6 +72,8 @@ jobs:
           path: ${{ runner.temp }}/gate-evidence/
           if-no-files-found: error
           retention-days: 7
+  # 以下の7 Jobは、それぞれ独立したGitHub-hosted runnerで実行する。
+  # 実DBを使うJobも runner ごとに専用のDocker daemonを持ち、DBやコンテナを共有しない。
   product-unit:
     needs: static
     runs-on: ubuntu-24.04
@@ -442,6 +455,8 @@ jobs:
           npm --version
           npm ci --ignore-scripts --no-audit --no-fund
           git diff --exit-code -- package.json package-lock.json .node-version
+      # 当該 Run / Attempt のArtifactだけを取得する。一部Jobだけを再実行した場合、
+      # 旧Attemptのものは名前が一致しないため、欠落として不合格になる。
       - name: Download scoped current-attempt evidence
         id: download
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -449,6 +464,8 @@ jobs:
           pattern: evidence-*-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/gate-input
           merge-multiple: false
+      # needs（GitHub Actions が記録した各Jobの実際の結果）と、Artifact取得の成否を
+      # Artifactとは独立した情報として渡す。判定のExit Codeがこのstepの成否になる。
       - name: Evaluate required evidence
         id: evaluate
         if: ${{ !cancelled() }}
@@ -462,6 +479,7 @@ jobs:
       - name: Publish bounded summary
         if: ${{ !cancelled() }}
         run: cat "$RUNNER_TEMP/gate-output/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      # 判定結果（gate.json / summary.md）の保存も保証の一部。保存に失敗すれば下の step で不合格にする。
       - name: Retain gate decision
         id: retain
         if: ${{ !cancelled() }}

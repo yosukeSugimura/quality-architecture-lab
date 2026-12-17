@@ -5,6 +5,9 @@ import type { VerifiedDatabase } from "../../src/infrastructure/verified-db.ts";
 import { repository } from "../../src/infrastructure/postgres.ts";
 import { realDbSuite, changedOnly } from "../support/real-db.ts";
 
+// I-05（実DB側）: 実際の制約違反によるTransaction失敗と、実際の0件更新を再現し、
+// SQLの実行順（BEGIN / UPDATE / ROLLBACK / release）と全行の不変を確認する。
+// M2b とは別の所有DBを使い、Fixtureやschemaを共有しない。
 // Observe real query outcomes, not synthetic failures. The only acquired clients
 // come from the existing identity-checked database. Do not log SQL values.
 function observeTransactions(db:VerifiedDatabase) {

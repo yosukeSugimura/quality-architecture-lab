@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decide } from "../../verification/gate/decision.ts";
 
+// U-02 → G-01: Pure Decision の判定の意味を、小さな合成集合で1つの失敗分類につき1件ずつ固定する。
+// 組み合わせの全列挙はしない。Reportの解析やCI連携は I-06（tests/integration/gate.test.ts）の範囲。
+
 const ok = (id:string) => ({id,status:"pass"});
 function reject(expected:unknown,actual:unknown,reasons:unknown) {
   assert.deepEqual(decide(expected,actual),{pass:false,reasons});
