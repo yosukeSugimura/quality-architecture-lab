@@ -1,0 +1,72 @@
+{
+ "schemaVersion": 1,
+ "milestone": "Phase 4 D",
+ "event": "pull_request",
+ "attempt": "1",
+ "runs": [
+  {
+   "scenario": "positive",
+   "pr": "#1",
+   "headSha": "7d9b38d95ffb8405d1717f241407767f39993f98",
+   "runId": "50056244009",
+   "identityMergeSha": "0931994f0e23d8599b240f9c00c96f7267e3eb72",
+   "qualityGate": "success",
+   "reasons": [],
+   "mergeStateStatusAfter": "CLEAN"
+  },
+  {
+   "scenario": "baseline",
+   "pr": "#2 c0",
+   "headSha": "7d9b38d95ffb8405d1717f241407767f39993f98",
+   "runId": "50056650559",
+   "identityMergeSha": "df9e26b952e2c767fa396fcdb35b23886e67b76f",
+   "qualityGate": "success",
+   "reasons": [],
+   "mergeStateStatusAfter": "CLEAN"
+  },
+  {
+   "scenario": "test-failures",
+   "pr": "#2 c1",
+   "headSha": "6d2b63c41f53855b6426d7ea7dcaa4215f1574df",
+   "runId": "50056986746",
+   "identityMergeSha": "cddbacd2627670aaa820d91c93e2e9cd756d3130",
+   "qualityGate": "failure",
+   "reasons": [
+    "JOB_NOT_SUCCESS product-unit",
+    "JOB_NOT_SUCCESS safety",
+    "JOB_NOT_SUCCESS gate-unit"
+   ],
+   "mergeStateStatusAfter": "UNSTABLE"
+  },
+  {
+   "scenario": "static-failure-skip",
+   "pr": "#2 c2",
+   "headSha": "6b8629787dabdd74c1b159a4710db97da44ab1c2",
+   "runId": "50057290228",
+   "identityMergeSha": "738b3960f95c4be8d536a3ffa2997f2c0b487587",
+   "qualityGate": "failure",
+   "reasons": [
+    "JOB_NOT_SUCCESS x8 (static failure, 7 skipped)"
+   ],
+   "mergeStateStatusAfter": "UNSTABLE"
+  },
+  {
+   "scenario": "artifact-missing",
+   "pr": "#2 c3",
+   "headSha": "012ba7d42e400b7f32284f613325b9b377dfd935",
+   "runId": "50057512932",
+   "identityMergeSha": "34a0e55b2f66e815b276be4b271afecc6c5e9e06",
+   "qualityGate": "failure",
+   "reasons": [
+    "TRANSPORT_FAILED x8"
+   ],
+   "mergeStateStatusAfter": "UNSTABLE"
+  }
+ ],
+ "positiveArtifactsVerified": "run 50056244009: nine artifacts, 141/141, identity = merge commit",
+ "rulesetApplied": false,
+ "mergeEnforcementVerified": false,
+ "cancellationObserved": false,
+ "pr1": "open, unmerged",
+ "pr2": "closed without merge; probe branch deleted"
+}

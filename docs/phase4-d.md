@@ -1,6 +1,6 @@
 # Phase 4 D — Merge Contract
 
-Status: **Prepared — not enforced, not verified** (2026-12-17). The PR-trigger change is on branch `qg/enable-pr-trigger` (`3574f8f`), with no PR opened. `main` has no branch protection or ruleset. Nothing in this document claims that merges are currently blocked.
+Status: **Partially verified — merge enforcement NOT active** (2026-12-17). The Quality Gate's behaviour on real pull requests was verified: one positive run and three controlled negative classes (below). The owner approved creating two PRs only. The ruleset, run cancellation and merging PR-1 were **not approved and not performed**. `main` has no branch protection or ruleset, so GitHub still lets a PR with a failed `quality-gate` merge (`mergeStateStatus=UNSTABLE`, `mergeable=MERGEABLE`). PR-1 ([#1](https://github.com/yosukeSugimura/quality-architecture-lab/pull/1)) is open and unmerged, so `main` does not yet run the gate on PRs.
 
 ## Merge Contract
 
@@ -76,3 +76,32 @@ Detailed decision matrices are already covered by U-02/I-06. Only failure classe
 4. Merge PR-1.
 
 Until these are done, Milestone D is **not verified** and merge enforcement is **not active**.
+
+## Observed results on real GitHub (2026-12-17)
+
+Every row is a separate `pull_request` run, attempt 1, with no rerun and no cancellation. Identity commit = PR merge commit (`GITHUB_SHA`); head = PR head SHA (where the check is reported). Gate output is taken from the downloaded `gate-decision` artifact.
+
+| Scenario | PR / head | Run | Identity (merge) | Jobs | `quality-gate` | Gate reasons | PR state after |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| All required verification passes | #1 `7d9b38d` | [50056244009](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50056244009) | `0931994` | 8/8 success | **success** (job 154315664018) | none; 141/141, nine artifacts independently verified | `CLEAN` |
+| Baseline for staleness | #2 c0 `7d9b38d` | [50056650559](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50056650559) | `df9e26b` | 8/8 success | success | none | `CLEAN` |
+| Product + Safety + Gate test failure; newer revision after an older success | #2 c1 `6d2b63c` | [50056986746](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50056986746) | `cddbacd` | product-unit, safety, gate-unit failure; others success | **failure** | `JOB_NOT_SUCCESS` product-unit, safety, gate-unit | `UNSTABLE` |
+| Static failure → required jobs skipped | #2 c2 `6b86297` | [50057290228](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50057290228) | `738b396` | static failure; seven skipped | **failure** | `JOB_NOT_SUCCESS` ×8 | `UNSTABLE` |
+| Artifact missing although every job succeeded | #2 c3 `012ba7d` | [50057512932](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50057512932) | `34a0e55` | 8/8 success (http-port upload removed) | **failure** | `TRANSPORT_FAILED` ×8 | `UNSTABLE` |
+
+- **Stale success not reused:** while c1 was running, the rollup for the new head `6d2b63c` had no `quality-gate` result. c0's earlier success stayed attached to `7d9b38d` only. In every failing run, `Evaluate required evidence` and `Enforce gate outcome` failed.
+- **Finding — checks are per head SHA, not per PR:** PR-2 opened at the same head as PR-1 immediately showed PR-1's successful `quality-gate`. A different base would make that result stale. The proposed strict ("up to date") policy, which requires the branch to contain the current `main`, addresses this. Recorded, not yet enforced.
+- PR-2 ([#2](https://github.com/yosukeSugimura/quality-architecture-lab/pull/2)) was closed without merge. The probe branch `qg/merge-probe` was deleted. `main` never received a failing change.
+- Structured record: [evidence/phase4-d-pr-runs.json](evidence/phase4-d-pr-runs.json).
+
+## Not verified (requires approval)
+
+| Scenario | Why not verified |
+| --- | --- |
+| Merge actually refused by GitHub for failure / pending / cancelled / stale | Ruleset not approved. Without it, a failed check does not block merging |
+| Run cancellation | Cancellation not approved. Gate behaviour on cancelled needs is covered by I06-07/I06-27 and the `Enforce gate outcome` step, but not observed on GitHub |
+| Ruleset readback, bypass behaviour for admin | Ruleset not created |
+| PR trigger active on `main` | PR-1 not merged |
+
+To finish D: approve creating the ruleset above (and optionally one cancellation), observe `BLOCKED` for a failing / pending revision and `CLEAN` for PR-1, then merge PR-1.
+

@@ -21,9 +21,9 @@
 | 4 A | G-01 純粋なGate判定（U-02, 18 Case） | Complete — [A](docs/phase4-a.md) |
 | 4 B | G-02/G-03 収集・診断（I-06, 26 Case） | Complete — [B](docs/phase4-b.md) |
 | 4 C | 8 Jobを統合したQuality Gate（必須141項目） | Complete — 同一commit・単一Runで141/141成功、9 Artifact独立検証 [C](docs/phase4-c.md) |
-| 4 D | Merge Contract（PR必須Check + Ruleset） | **準備済み。未適用・未検証** — [D](docs/phase4-d.md) |
+| 4 D | Merge Contract（PR必須Check + Ruleset） | **一部検証済み。** 実PRでGateの成功、テスト失敗・static失敗時のskip・Artifact欠落の検出を確認。**Rulesetは未適用のため、Merge拒否は未検証** — [D](docs/phase4-d.md) |
 
-**現時点でMerge Enforcementは有効ではありません。** Quality Gateは手動実行（Run [50051188942](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50051188942)）で検証済みです。ただし`main`には保護設定がなく、PRではまだ実行されていません。
+**現時点でMerge Enforcementは有効ではありません。** Quality Gateは、手動実行（Run [50051188942](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50051188942)）と実PR（[#1](https://github.com/yosukeSugimura/quality-architecture-lab/pull/1)、検証用 #2）で検証済みです。ただし`main`には保護設定がなく、Gateが失敗したPRもGitHub上ではMergeできる状態です。PR-1（PRで実行するTrigger）も未Mergeです。
 
 ## Product と Architecture
 
@@ -116,7 +116,7 @@ flowchart TD
 
 GitHubは、条件によってskipされたJobをRequired Check上「Success」として扱います。また `always()` のJobはrunがcancelされても実行されます。このため `quality-gate` Jobには条件を付けず、最終stepで評価結果を強制します。skipやcancelが成功として報告されることはありません。
 
-## Merge Contract（準備済み・未適用）
+## Merge Contract（Gateは実PRで検証済み・Rulesetは未適用）
 
 ```mermaid
 flowchart LR

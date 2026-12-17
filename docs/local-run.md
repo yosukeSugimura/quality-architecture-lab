@@ -23,7 +23,7 @@ fixture: tenant a: viewer/editor、resource same=Alpha。tenant b: other、same=
 
 ## 現行の検証経路
 
-Phase 2およびM0〜M2cの各milestoneの実行Evidenceは記録済み。[M3](phase3-m3.md)の同一commit検証・独立Artifact照合は完了。Quality GateはPhase 4。対話デモの実端末起動は未検証。
+Phase 2およびM0〜M2cの各milestoneの実行Evidenceは記録済み。[M3](phase3-m3.md)の同一commit検証・独立Artifact照合は完了。全8 Scopeを1回のRunで実行する統合Quality Gateは[Phase 4 C](phase4-c.md)で検証済み（Run 50051188942、141/141）。対話デモの実端末起動は未検証。
 
 | Scope | Command | Workflow |
 | --- | --- | --- |
