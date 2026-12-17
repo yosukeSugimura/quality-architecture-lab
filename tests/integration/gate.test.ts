@@ -211,7 +211,10 @@ test("I06-26 actual Node TAP flat and nested subprocess reports",t=>{
   for(const nested of [false,true]){
     const body='import {test} from "node:test";\n'+(nested?'test("owned suite",async t=>{await t.test("U02-01 one",()=>{});await t.test("U02-02 two",()=>{});console.log("PostgreSQL server_version_num=160016");console.log("cleanup verified");});':'test("U02-01 one",()=>{});test("U02-02 two",()=>{});');
     writeFileSync(source,body);
-    const r=spawnSync(process.execPath,["--test","--test-reporter=tap",source],{encoding:"utf8",timeout:10000});assert.equal(r.status,0);
+    // Start an independent runner, not a recursive child of node:test.
+    const env={...process.env};delete env.NODE_TEST_CONTEXT;
+    const r=spawnSync(process.execPath,["--test","--test-reporter=tap",source],{encoding:"utf8",timeout:10000,env});
+    assert.equal(r.status,0);assert.ok(r.stdout.startsWith("TAP version 13\n"),"independent runner must emit TAP");
     if(nested)db();put("unit.tap",r.stdout);
     assert.deepEqual(collect(nested?dbScope:scope,dir,"success",true),{pass:true,issues:[]});
   }
