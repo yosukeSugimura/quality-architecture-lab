@@ -1,0 +1,73 @@
+[
+  {
+    "job": "static",
+    "layer": "static",
+    "manifestName": "required-cases.json",
+    "count": 1,
+    "report": "static",
+    "command": "npm run typecheck"
+  },
+  {
+    "job": "product-unit",
+    "layer": "unit",
+    "manifestName": "required-cases.json",
+    "count": 24,
+    "report": "unit",
+    "command": "npm run test:unit"
+  },
+  {
+    "job": "http-port",
+    "layer": "integration-http-port",
+    "manifestName": "required-cases.json",
+    "count": 15,
+    "report": "integration",
+    "command": "npm run test:integration:port"
+  },
+  {
+    "job": "real-db",
+    "layer": "integration-real-db",
+    "manifestName": "required-cases.json",
+    "count": 42,
+    "report": "integration",
+    "command": "npm run test:integration:db",
+    "parent": "M2b owned real database suite",
+    "cleanup": "M2b owned database cleanup and inventory verified"
+  },
+  {
+    "job": "db-failure",
+    "layer": "integration-real-db-failure",
+    "manifestName": "required-cases.json",
+    "count": 2,
+    "report": "integration",
+    "command": "npm run test:integration:db-failure",
+    "parent": "M2c owned transaction failure suite",
+    "cleanup": "M2c owned database cleanup and inventory verified"
+  },
+  {
+    "job": "safety",
+    "layer": "infrastructure-safety",
+    "manifestName": "required-safety-cases.json",
+    "count": 11,
+    "report": "safety",
+    "command": "node --experimental-strip-types --test --test-reporter=tap verification/safety.test.mjs",
+    "cleanup": "M0 owned database cleanup and inventory verified",
+    "lockfile": true,
+    "physicalReplacement": true
+  },
+  {
+    "job": "gate-unit",
+    "layer": "gate-unit",
+    "manifestName": "required-gate-cases.json",
+    "count": 18,
+    "report": "unit",
+    "command": "npm run test:unit:gate"
+  },
+  {
+    "job": "gate-integration",
+    "layer": "gate-integration",
+    "manifestName": "required-gate-cases.json",
+    "count": 26,
+    "report": "integration",
+    "command": "npm run test:integration:gate"
+  }
+]

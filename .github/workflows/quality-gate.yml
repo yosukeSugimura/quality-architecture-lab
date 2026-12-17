@@ -1,0 +1,455 @@
+name: Quality Gate
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        run: |
+          test "$(node --version)" = "v$(cat .node-version)"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Prepare evidence
+        id: evidence
+        run: node --experimental-strip-types verification/gate/ci.ts prepare "$RUNNER_TEMP/gate-evidence"
+      - name: Execute static
+        run: |
+          set +e
+          npm run typecheck 2>&1 | tee "$RUNNER_TEMP/gate-evidence/static.log"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/gate-evidence/static.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: Retain scoped evidence
+        if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidence-static-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-evidence/
+          if-no-files-found: error
+          retention-days: 7
+  product-unit:
+    if: github.ref == 'refs/heads/main'
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        run: |
+          test "$(node --version)" = "v$(cat .node-version)"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Prepare evidence
+        id: evidence
+        run: node --experimental-strip-types verification/gate/ci.ts prepare "$RUNNER_TEMP/gate-evidence"
+      - name: Execute unit
+        run: |
+          set +e
+          npm run test:unit 2>&1 | tee "$RUNNER_TEMP/gate-evidence/unit.tap"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/gate-evidence/unit.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: Retain scoped evidence
+        if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidence-product-unit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-evidence/
+          if-no-files-found: error
+          retention-days: 7
+  http-port:
+    if: github.ref == 'refs/heads/main'
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        run: |
+          test "$(node --version)" = "v$(cat .node-version)"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Prepare evidence
+        id: evidence
+        run: node --experimental-strip-types verification/gate/ci.ts prepare "$RUNNER_TEMP/gate-evidence"
+      - name: Execute integration-http-port
+        run: |
+          set +e
+          npm run test:integration:port 2>&1 | tee "$RUNNER_TEMP/gate-evidence/integration.tap"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/gate-evidence/integration.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: Retain scoped evidence
+        if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidence-http-port-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-evidence/
+          if-no-files-found: error
+          retention-days: 7
+  real-db:
+    if: github.ref == 'refs/heads/main'
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        run: |
+          test "$(node --version)" = "v$(cat .node-version)"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Prepare evidence
+        id: evidence
+        run: node --experimental-strip-types verification/gate/ci.ts prepare "$RUNNER_TEMP/gate-evidence"
+      - name: Verify pinned local Docker image
+        id: runtime
+        run: |
+          docker --host unix:///var/run/docker.sock version
+          image="$(node --experimental-strip-types --input-type=module -e 'import {postgresImage} from "./src/infrastructure/lab-db.ts"; console.log(postgresImage)')"
+          printf '%s\n' "$image" > "$RUNNER_TEMP/gate-evidence/postgres-image.txt"
+          docker --host unix:///var/run/docker.sock pull "$image"
+          docker --host unix:///var/run/docker.sock image inspect --format '{{json .RepoDigests}}' "$image" > "$RUNNER_TEMP/gate-evidence/image-digests.json"
+          node --input-type=module -e '
+            import {readFileSync} from "node:fs";
+            const dir = process.env.RUNNER_TEMP + "/gate-evidence/";
+            const image = readFileSync(dir + "postgres-image.txt", "utf8").trim();
+            const digest = image.split("@")[1];
+            const digests = JSON.parse(readFileSync(dir + "image-digests.json", "utf8"));
+            if (!/^sha256:[a-f0-9]{64}$/.test(digest ?? "") || !Array.isArray(digests) || !digests.some(value => typeof value === "string" && value.endsWith("@" + digest))) throw new Error("pinned image digest mismatch");
+            console.log("Pinned image digest verified: " + digest);
+          '
+      - name: Execute integration-real-db
+        run: |
+          set +e
+          npm run test:integration:db 2>&1 | tee "$RUNNER_TEMP/gate-evidence/integration.tap"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/gate-evidence/integration.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: Retain scoped evidence
+        if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidence-real-db-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-evidence/
+          if-no-files-found: error
+          retention-days: 7
+  db-failure:
+    if: github.ref == 'refs/heads/main'
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        run: |
+          test "$(node --version)" = "v$(cat .node-version)"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Prepare evidence
+        id: evidence
+        run: node --experimental-strip-types verification/gate/ci.ts prepare "$RUNNER_TEMP/gate-evidence"
+      - name: Verify pinned local Docker image
+        id: runtime
+        run: |
+          docker --host unix:///var/run/docker.sock version
+          image="$(node --experimental-strip-types --input-type=module -e 'import {postgresImage} from "./src/infrastructure/lab-db.ts"; console.log(postgresImage)')"
+          printf '%s\n' "$image" > "$RUNNER_TEMP/gate-evidence/postgres-image.txt"
+          docker --host unix:///var/run/docker.sock pull "$image"
+          docker --host unix:///var/run/docker.sock image inspect --format '{{json .RepoDigests}}' "$image" > "$RUNNER_TEMP/gate-evidence/image-digests.json"
+          node --input-type=module -e '
+            import {readFileSync} from "node:fs";
+            const dir = process.env.RUNNER_TEMP + "/gate-evidence/";
+            const image = readFileSync(dir + "postgres-image.txt", "utf8").trim();
+            const digest = image.split("@")[1];
+            const digests = JSON.parse(readFileSync(dir + "image-digests.json", "utf8"));
+            if (!/^sha256:[a-f0-9]{64}$/.test(digest ?? "") || !Array.isArray(digests) || !digests.some(value => typeof value === "string" && value.endsWith("@" + digest))) throw new Error("pinned image digest mismatch");
+            console.log("Pinned image digest verified: " + digest);
+          '
+      - name: Execute integration-real-db-failure
+        run: |
+          set +e
+          npm run test:integration:db-failure 2>&1 | tee "$RUNNER_TEMP/gate-evidence/integration.tap"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/gate-evidence/integration.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: Retain scoped evidence
+        if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidence-db-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-evidence/
+          if-no-files-found: error
+          retention-days: 7
+  safety:
+    if: github.ref == 'refs/heads/main'
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        run: |
+          test "$(node --version)" = "v$(cat .node-version)"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Prepare evidence
+        id: evidence
+        run: node --experimental-strip-types verification/gate/ci.ts prepare "$RUNNER_TEMP/gate-evidence"
+      - name: Audit locked npm dependencies
+        run: npm audit --package-lock-only --audit-level=moderate --registry=https://registry.npmjs.org
+      - name: Verify pinned local Docker image
+        id: runtime
+        run: |
+          docker --host unix:///var/run/docker.sock version
+          image="$(node --experimental-strip-types --input-type=module -e 'import {postgresImage} from "./src/infrastructure/lab-db.ts"; console.log(postgresImage)')"
+          printf '%s\n' "$image" > "$RUNNER_TEMP/gate-evidence/postgres-image.txt"
+          docker --host unix:///var/run/docker.sock pull "$image"
+          docker --host unix:///var/run/docker.sock image inspect --format '{{json .RepoDigests}}' "$image" > "$RUNNER_TEMP/gate-evidence/image-digests.json"
+          node --input-type=module -e '
+            import {readFileSync} from "node:fs";
+            const dir = process.env.RUNNER_TEMP + "/gate-evidence/";
+            const image = readFileSync(dir + "postgres-image.txt", "utf8").trim();
+            const digest = image.split("@")[1];
+            const digests = JSON.parse(readFileSync(dir + "image-digests.json", "utf8"));
+            if (!/^sha256:[a-f0-9]{64}$/.test(digest ?? "") || !Array.isArray(digests) || !digests.some(value => typeof value === "string" && value.endsWith("@" + digest))) throw new Error("pinned image digest mismatch");
+            console.log("Pinned image digest verified: " + digest);
+          '
+      - name: Execute infrastructure-safety
+        run: |
+          set +e
+          node --experimental-strip-types --test --test-reporter=tap verification/safety.test.mjs 2>&1 | tee "$RUNNER_TEMP/gate-evidence/safety.tap"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/gate-evidence/safety.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: Retain scoped evidence
+        if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidence-safety-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-evidence/
+          if-no-files-found: error
+          retention-days: 7
+  gate-unit:
+    if: github.ref == 'refs/heads/main'
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        run: |
+          test "$(node --version)" = "v$(cat .node-version)"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Prepare evidence
+        id: evidence
+        run: node --experimental-strip-types verification/gate/ci.ts prepare "$RUNNER_TEMP/gate-evidence"
+      - name: Execute gate-unit
+        run: |
+          set +e
+          npm run test:unit:gate 2>&1 | tee "$RUNNER_TEMP/gate-evidence/unit.tap"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/gate-evidence/unit.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: Retain scoped evidence
+        if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidence-gate-unit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-evidence/
+          if-no-files-found: error
+          retention-days: 7
+  gate-integration:
+    if: github.ref == 'refs/heads/main'
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        run: |
+          test "$(node --version)" = "v$(cat .node-version)"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Prepare evidence
+        id: evidence
+        run: node --experimental-strip-types verification/gate/ci.ts prepare "$RUNNER_TEMP/gate-evidence"
+      - name: Execute gate-integration
+        run: |
+          set +e
+          npm run test:integration:gate 2>&1 | tee "$RUNNER_TEMP/gate-evidence/integration.tap"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/gate-evidence/integration.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: Retain scoped evidence
+        if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidence-gate-integration-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-evidence/
+          if-no-files-found: error
+          retention-days: 7
+  quality-gate:
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    needs: [static, product-unit, http-port, real-db, db-failure, safety, gate-unit, gate-integration]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        run: |
+          test "$(node --version)" = "v$(cat .node-version)"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Download scoped current-attempt evidence
+        id: download
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: evidence-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-input
+          merge-multiple: false
+      - name: Evaluate required evidence
+        if: ${{ !cancelled() }}
+        env:
+          GATE_NEEDS: ${{ toJSON(needs) }}
+          GATE_TRANSPORT: ${{ steps.download.outcome }}
+          GATE_OUTPUT: ${{ runner.temp }}/gate-output
+        run: |
+          mkdir -p "$GATE_OUTPUT"
+          node --experimental-strip-types verification/gate/ci.ts gate "$RUNNER_TEMP/gate-input"
+      - name: Publish bounded summary
+        if: ${{ !cancelled() }}
+        run: cat "$RUNNER_TEMP/gate-output/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain gate decision
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gate-decision-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-output/
+          if-no-files-found: error
+          retention-days: 7

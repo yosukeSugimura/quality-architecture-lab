@@ -5,7 +5,7 @@ import type {Result} from "./decision.ts";
 
 export type Identity = {commit:string;runId:string;attempt:string;job:string;node:string;layer:string;staticCheck:string};
 export type Case = {id:string;testName:string;guarantees:readonly string[]};
-export type Scope = {identity:Identity;cases:readonly Case[];manifestName:string;manifest:Buffer;report:"unit"|"integration"|"safety";parent?:string;database?:{image:string;version:string;cleanup:string};lockfile?:Buffer;static:boolean};
+export type Scope = {identity:Identity;cases:readonly Case[];manifestName:string;manifest:Buffer;report:"unit"|"integration"|"safety"|"static";parent?:string;database?:{image:string;version:string;cleanup:string;physicalReplacement?:boolean};lockfile?:Buffer;static:boolean};
 export type Issue = {code:string;job?:string;id?:string;guarantees?:readonly string[]};
 export type Outcome = {pass:boolean;issues:Issue[]};
 const MAX=2*1024*1024;
@@ -72,21 +72,21 @@ function tap(raw:string,scope:Scope):Result[] {
   }
   const count=scope.cases.length+(scope.parent?1:0);
   if(yaml||!rootPlan||pending||scope.parent&&!parent||totals.get("tests")!==count||totals.get("pass")!==count||totals.get("suites")!==0||!Number.isFinite(totals.get("duration_ms"))||["fail","cancelled","skipped","todo"].some(k=>totals.get(k)!==0))throw Error("summary");
-  if(scope.database&&(!diagnostics.has("PostgreSQL server_version_num="+scope.database.version)||!diagnostics.has(scope.database.cleanup)))throw Error("runtime diagnostic");
+  if(scope.database&&(!diagnostics.has("PostgreSQL server_version_num="+scope.database.version)||!diagnostics.has(scope.database.cleanup)||(scope.database.physicalReplacement&&!diagnostics.has("M0 real physical replacement verified"))))throw Error("runtime diagnostic");
   return results;
 }
 export function collect(scope:Scope,dir:string,jobResult:unknown,transport:unknown):Outcome {
   const issues:Issue[]=[];
   const fail=(code:string):Outcome=>({pass:false,issues:[{code,...(validIdentity(scope.identity)?{job:scope.identity.job}:{})}]});
-  if(!validIdentity(scope.identity)||!["unit","integration","safety"].includes(scope.report)||!token(scope.manifestName.replace(/\.json$/,""))||!scope.manifestName.endsWith(".json")||!scope.cases.length||scope.cases.some(c=>!token(c.id)||!c.testName.startsWith(c.id+" ")||c.guarantees.some(g=>!token(g)))||new Set(scope.cases.map(c=>c.id)).size!==scope.cases.length||new Set(scope.cases.map(c=>c.testName)).size!==scope.cases.length)return fail("INVALID_PLAN");
+  if(!validIdentity(scope.identity)||!["unit","integration","safety","static"].includes(scope.report)||!token(scope.manifestName.replace(/\.json$/,""))||!scope.manifestName.endsWith(".json")||!scope.cases.length||scope.cases.some(c=>!token(c.id)||!c.testName.startsWith(c.id+" ")||c.guarantees.some(g=>!token(g)))||new Set(scope.cases.map(c=>c.id)).size!==scope.cases.length||new Set(scope.cases.map(c=>c.testName)).size!==scope.cases.length)return fail("INVALID_PLAN");
   if(jobResult!=="success")return fail("JOB_NOT_SUCCESS");
   if(transport!==true)return fail("TRANSPORT_FAILED");
-  const files=[scope.manifestName,"run.json",scope.report+".tap",scope.report+".exit",...(scope.static?["static.log","static.exit"]:[]),...(scope.database?["postgres-image.txt","image-digests.json"]:[]),...(scope.lockfile?["package-lock.json"]:[])];
+  const files=[scope.manifestName,"run.json",...(scope.report==="static"?[]:[scope.report+".tap",scope.report+".exit"]),...(scope.static?["static.log","static.exit"]:[]),...(scope.database?["postgres-image.txt","image-digests.json"]:[]),...(scope.lockfile?["package-lock.json"]:[])];
   try {
     if(!lstatSync(dir).isDirectory()||!equalKeys(readdirSync(dir),files))return fail("FILE_SET");
     if(!bytes(dir,scope.manifestName).equals(scope.manifest))return fail("MANIFEST_MISMATCH");
     if(!exactIdentity(JSON.parse(text(bytes(dir,"run.json"))),scope.identity))return fail("IDENTITY_MISMATCH");
-    if(!["0","0\n"].includes(text(bytes(dir,scope.report+".exit"))))return fail("RUNNER_EXIT");
+    if(scope.report!=="static"&&!["0","0\n"].includes(text(bytes(dir,scope.report+".exit"))))return fail("RUNNER_EXIT");
     if(scope.static&&(!["0","0\n"].includes(text(bytes(dir,"static.exit")))||!text(bytes(dir,"static.log")).split(/\r?\n/).includes("> tsc --noEmit")))return fail("STATIC_FAILED");
     if(scope.lockfile&&!bytes(dir,"package-lock.json").equals(scope.lockfile))return fail("LOCKFILE_MISMATCH");
     if(scope.database){
@@ -94,6 +94,7 @@ export function collect(scope:Scope,dir:string,jobResult:unknown,transport:unkno
       const digests:unknown=JSON.parse(text(bytes(dir,"image-digests.json")));
       if(!/^postgres:16\.16@sha256:[a-f0-9]{64}$/.test(scope.database.image)||scope.database.image.length!=="postgres:16.16@sha256:".length+64||image!==scope.database.image||!Array.isArray(digests)||!digests.some(d=>typeof d==="string"&&d.endsWith("@"+scope.database!.image.split("@")[1])))return fail("RUNTIME_MISMATCH");
     }
+    if(scope.report==="static")return scope.static&&scope.cases.length===1&&scope.cases[0].id==="STATIC-TYPECHECK"?{pass:true,issues:[]}:fail("INVALID_PLAN");
     let observed:Result[];
     try{observed=tap(text(bytes(dir,scope.report+".tap")),scope);}catch{return fail("INVALID_REPORT");}
     const result=decide(scope.cases.map(c=>c.id),observed);
