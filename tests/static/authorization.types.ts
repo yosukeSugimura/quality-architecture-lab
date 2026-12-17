@@ -10,6 +10,3 @@ type UpdateKinds = Assert<Equal<Update["kind"], "updated" | "missing" | "unknown
 type MembershipResult = Assert<Equal<Awaited<ReturnType<Repository["membership"]>>, string | null>>;
 // Membership is deliberately untrusted at runtime; do not narrow it to valid roles.
 export type StaticContract = [ActionContract, AuthKinds, UpdateKinds, MembershipResult];
-
-// PROBE: controlled static failure (DO NOT MERGE)
-export const probeTypeError: number = "not a number";

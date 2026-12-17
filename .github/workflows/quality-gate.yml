@@ -139,14 +139,7 @@ jobs:
           set -e
           printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/gate-evidence/integration.exit"
           test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
-      - name: Retain scoped evidence
-        if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: evidence-http-port-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/gate-evidence/
-          if-no-files-found: error
-          retention-days: 7
+      # PROBE: evidence upload removed to simulate a missing artifact (DO NOT MERGE)
   real-db:
     needs: static
     runs-on: ubuntu-24.04
