@@ -1,13 +1,25 @@
 name: Quality Gate
 on:
+  # pull_request (never pull_request_target): PR code runs with a read-only
+  # token and no secrets. No paths/branches-ignore: a filtered workflow leaves
+  # the required check pending, and a skipped gate job would report success.
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer PR revision supersedes the older run. A cancelled run never passes:
+# the gate job rejects cancelled needs and its final step fails on cancellation.
+concurrency:
+  group: quality-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   static:
-    if: github.ref == 'refs/heads/main'
+    # Manual runs only from main; PR runs test the PR merge commit (GITHUB_SHA).
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -50,7 +62,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   product-unit:
-    if: github.ref == 'refs/heads/main'
     needs: static
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -94,7 +105,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   http-port:
-    if: github.ref == 'refs/heads/main'
     needs: static
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -138,7 +148,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   real-db:
-    if: github.ref == 'refs/heads/main'
     needs: static
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -199,7 +208,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   db-failure:
-    if: github.ref == 'refs/heads/main'
     needs: static
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -260,7 +268,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   safety:
-    if: github.ref == 'refs/heads/main'
     needs: static
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -323,7 +330,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   gate-unit:
-    if: github.ref == 'refs/heads/main'
     needs: static
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -367,7 +373,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   gate-integration:
-    if: github.ref == 'refs/heads/main'
     needs: static
     runs-on: ubuntu-24.04
     timeout-minutes: 15
