@@ -33,3 +33,5 @@ Phaseを進める際は、既存の保証を確認し必要な差分のみ作る
 - [x] 実行結果・未保証範囲を[Evidence](phase2-evidence.md)に記録。オーナーの完了指示に基づきPhase 2を閉じる。
 
 完了範囲は最小実装と基準となる検証経路。個別Guaranteeの全Case成功、実接続差し替え、再接続時の識別検証、起動途中の失敗・中断、対話デモ入口の実行、全volumeの残存確認は完了条件として実証済みではない。Phase 3の先行安全性レビューで対応し、未確認事項を保証済みとしない。Phase 2時点の未保証事項はM0で一部補完した。[M0 Evidence](phase3-m0.md)に記録された範囲でM0完了。M1は[Evidence](phase3-m1.md)で必須25項目を照合し完了。M2aは[最終Evidence](phase3-m2a.md)を照合し完了。M2bは[最終Evidence](phase3-m2b.md)照合を完了。M2cは[最終Evidence](phase3-m2c.md)照合を完了。M3の重複整理と同一commit全体検証は完了。[最終Evidence](phase3-m3.md)。Phase 4 Aは実行・独立Artifact照合を完了。[A final evidence](phase4-a.md)。
+
+Milestone B initial Collector/Diagnostic implementation and 25 I-06 cases: [B review](phase4-b.md). Execution and actual reporter compatibility pending; C/D not implemented.

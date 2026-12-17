@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "scope": "Phase 4 Milestone A — gate self-verification",
+  "scope": "Phase 4 Milestones A/B — gate self-verification",
   "cases": [
     {
       "id": "U02-01",
@@ -181,6 +181,256 @@
       "required": true,
       "source": "tests/unit/gate.test.ts",
       "testName": "U02-08 multiple reasons deterministic without input mutation"
+    },
+    {
+      "id": "I06-01",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-01 valid flat report and CLI exit zero"
+    },
+    {
+      "id": "I06-02",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-02 missing artifact file fails"
+    },
+    {
+      "id": "I06-03",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-03 unexpected artifact file fails"
+    },
+    {
+      "id": "I06-04",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-04 manifest mismatch fails"
+    },
+    {
+      "id": "I06-05",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-05 wrong execution identity fails"
+    },
+    {
+      "id": "I06-06",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-06 runner exit malformed or nonzero fails"
+    },
+    {
+      "id": "I06-07",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-07 independent job failure skip cancellation fails"
+    },
+    {
+      "id": "I06-08",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-08 transport failure fails"
+    },
+    {
+      "id": "I06-09",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-09 truncated report fails"
+    },
+    {
+      "id": "I06-10",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-10 unexpected report result fails"
+    },
+    {
+      "id": "I06-11",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-11 skip or todo directive fails"
+    },
+    {
+      "id": "I06-12",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-12 duplicate result fails"
+    },
+    {
+      "id": "I06-13",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-13 missing result with forged summary fails"
+    },
+    {
+      "id": "I06-14",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-14 static failure blocks collection"
+    },
+    {
+      "id": "I06-15",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-15 invalid UTF8 fails"
+    },
+    {
+      "id": "I06-16",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-16 oversized report fails"
+    },
+    {
+      "id": "I06-17",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-17 failed result and forged pass totals fail"
+    },
+    {
+      "id": "I06-18",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-18 valid nested DB evidence passes"
+    },
+    {
+      "id": "I06-19",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-19 failed parent rejects DB evidence"
+    },
+    {
+      "id": "I06-20",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-20 wrong runtime or missing cleanup fails"
+    },
+    {
+      "id": "I06-21",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-21 wrong lockfile fails"
+    },
+    {
+      "id": "I06-22",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-22 diagnostics and CLI failure do not echo raw input"
+    },
+    {
+      "id": "I06-23",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-23 symlink evidence rejected"
+    },
+    {
+      "id": "I06-24",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-24 output write failure returns nonzero"
+    },
+    {
+      "id": "I06-25",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-25 malformed TAP plan or numbering fails"
     }
   ]
 }

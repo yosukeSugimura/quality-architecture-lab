@@ -95,3 +95,5 @@ All seven Phase 3 guarantees Verified on `e2e4cdd459bd5738b5b19a8bd964fe8639257b
 ## Phase 4 A implementation linkage
 
 U-02 → G-01: 18 required gate-unit cases in [required-gate-cases.json](../verification/required-gate-cases.json), [gate.test.ts](../tests/unit/gate.test.ts), [decision.ts](../verification/gate/decision.ts). Verified — [A final evidence](phase4-a.md). I-06 and G-02/G-03 remain planned. Existing Product and Safety manifests unchanged. See [A review](phase4-a.md).
+
+Milestone B initial Collector/Diagnostic implementation and 25 I-06 cases: [B review](phase4-b.md). Execution and actual reporter compatibility pending; C/D not implemented.

@@ -38,3 +38,5 @@
 - 共有環境の変更やDeployを検証経路に含めない。
 
 [Portfolio](https://yosukesugimura.github.io/portfolio/)
+
+Milestone B initial Collector/Diagnostic implementation and 25 I-06 cases: [B review](docs/phase4-b.md). Execution and actual reporter compatibility pending; C/D not implemented.

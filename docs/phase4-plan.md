@@ -53,3 +53,5 @@ Use controlled test PR/branch with explicit permission, never mutate shared runt
 - No deploy, migration, shared DB, cloud credential or UI work. Phase 4 Complete only after evidence acceptance. Phase 5 portfolio presentation separately planned.
 
 Milestone A implemented: [source review and required cases](phase4-a.md). Fixed-runtime typecheck, 18 U-02 cases and independent Artifact verification complete; B–D not implemented. CI and branch protection unchanged.
+
+Milestone B initial Collector/Diagnostic implementation and 25 I-06 cases: [B review](phase4-b.md). Execution and actual reporter compatibility pending; C/D not implemented.
