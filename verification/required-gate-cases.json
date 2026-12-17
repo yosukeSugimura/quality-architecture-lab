@@ -431,6 +431,16 @@
       "required": true,
       "source": "tests/integration/gate.test.ts",
       "testName": "I06-25 malformed TAP plan or numbering fails"
+    },
+    {
+      "id": "I06-26",
+      "guarantees": [
+        "I-06"
+      ],
+      "layer": "gate-integration",
+      "required": true,
+      "source": "tests/integration/gate.test.ts",
+      "testName": "I06-26 actual Node TAP flat and nested subprocess reports"
     }
   ]
 }

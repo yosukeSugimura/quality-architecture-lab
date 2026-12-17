@@ -15,7 +15,7 @@ const block=(n:number,name:string,indent="")=>indent+"# Subtest: "+name+"\n"+ind
 const totals=(n:number)=>"# tests "+n+"\n# suites 0\n# pass "+n+"\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2\n";
 const report="TAP version 13\n"+block(1,items[0].testName)+block(2,items[1].testName)+"1..2\n"+totals(2);
 const image="postgres:16.16@sha256:"+"b".repeat(64);
-const nested="TAP version 13\n# Subtest: owned suite\n"+block(1,items[0].testName,"    ")+block(2,items[1].testName,"    ")+"    1..2\n# PostgreSQL server_version_num=160016\n# cleanup verified\nok 1 - owned suite\n1..1\n"+totals(3);
+const nested="TAP version 13\n# Subtest: owned suite\n"+block(1,items[0].testName,"    ")+block(2,items[1].testName,"    ")+"    1..2\n# PostgreSQL server_version_num=160016\n# cleanup verified\nok 1 - owned suite\n  ---\n  duration_ms: 2\n  ...\n1..1\n"+totals(3);
 function fixture(t:TestContext) {
   const root=mkdtempSync(join(tmpdir(),"gate-fixture-"));t.after(()=>rmSync(root,{recursive:true,force:true}));
   const dir=join(root,"evidence"),out=join(root,"out");mkdirSync(dir);mkdirSync(out);
@@ -68,22 +68,22 @@ test("I06-05 wrong execution identity fails",t=>{
 test("I06-06 runner exit malformed or nonzero fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
   
-  for(const value of ["1\n","00\n","0\n0\n",""]){put("unit.exit",value);assert.equal(collect(scope,dir,"success",true).pass,false);}
+  for(const value of ["1\n","00\n","0\n0\n","0\n\n",""]){put("unit.exit",value);assert.equal(collect(scope,dir,"success",true).pass,false);}
   assert.equal(collect(scope,dir,"success",true).pass,false);
 });
 
 test("I06-07 independent job failure skip cancellation fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
   
-  for(const status of ["failure","skipped","cancelled",undefined])assert.equal(collect(scope,dir,status,true).pass,false);put("unit.exit","1\n");
-  assert.equal(collect(scope,dir,"success",true).pass,false);
+  for(const status of ["failure","skipped","cancelled",undefined])assert.deepEqual(collect(scope,dir,status,true),{pass:false,issues:[{code:"JOB_NOT_SUCCESS",job:identity.job}]});
+  assert.equal(collect(scope,dir,"success",true).pass,true);
 });
 
 test("I06-08 transport failure fails",t=>{
   const {dir,out,put,putOut,scope,dbScope,db,context,cli}=fixture(t);
   
-  assert.equal(collect(scope,dir,"success",false).pass,false);put("unit.exit","1\n");
-  assert.equal(collect(scope,dir,"success",true).pass,false);
+  assert.deepEqual(collect(scope,dir,"success",false),{pass:false,issues:[{code:"TRANSPORT_FAILED",job:identity.job}]});
+  assert.equal(collect(scope,dir,"success",true).pass,true);
 });
 
 test("I06-09 truncated report fails",t=>{
@@ -203,4 +203,16 @@ test("I06-25 malformed TAP plan or numbering fails",t=>{
   
   for(const bad of [report.replace("1..2","1..3"),report.replace("ok 2 -","ok 3 -"),report.replace("TAP version 13","TAP version 12"),report+"Bail out!\n"]){put("unit.tap",bad);assert.equal(collect(scope,dir,"success",true).pass,false);}
   assert.equal(collect(scope,dir,"success",true).pass,false);
+});
+
+test("I06-26 actual Node TAP flat and nested subprocess reports",t=>{
+  const {dir,put,scope,dbScope,db}=fixture(t);
+  const source=join(dir,"..","report.mjs");
+  for(const nested of [false,true]){
+    const body='import {test} from "node:test";\n'+(nested?'test("owned suite",async t=>{await t.test("U02-01 one",()=>{});await t.test("U02-02 two",()=>{});console.log("PostgreSQL server_version_num=160016");console.log("cleanup verified");});':'test("U02-01 one",()=>{});test("U02-02 two",()=>{});');
+    writeFileSync(source,body);
+    const r=spawnSync(process.execPath,["--test","--test-reporter=tap",source],{encoding:"utf8",timeout:10000});assert.equal(r.status,0);
+    if(nested)db();put("unit.tap",r.stdout);
+    assert.deepEqual(collect(nested?dbScope:scope,dir,"success",true),{pass:true,issues:[]});
+  }
 });
