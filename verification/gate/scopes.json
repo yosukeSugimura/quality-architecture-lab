@@ -74,7 +74,7 @@
     "job": "report-unit",
     "layer": "report-unit",
     "manifestName": "required-report-cases.json",
-    "count": 16,
+    "count": 18,
     "report": "unit",
     "command": "npm run test:unit:report"
   },
@@ -82,7 +82,7 @@
     "job": "report-integration",
     "layer": "report-integration",
     "manifestName": "required-report-cases.json",
-    "count": 10,
+    "count": 11,
     "report": "integration",
     "command": "npm run test:integration:report"
   }
