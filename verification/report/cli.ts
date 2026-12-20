@@ -16,6 +16,7 @@ import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {loadPlan, currentPlanRules} from "../gate/plan.ts";
 import type {PlanRules} from "../gate/plan.ts";
+import {tryRenderAiContext} from "./ai-context.ts";
 import {buildReport} from "./build.ts";
 import type {JobRecord} from "./build.ts";
 import {observeScope} from "./evidence.ts";
@@ -26,7 +27,7 @@ import {renderMarkdown} from "./markdown.ts";
 import type {ExecutionContext, JobExecutionState, QualityReport} from "./model.ts";
 import {parseTraceability, traceDocuments} from "./traceability.ts";
 
-export const reportFiles = {json: "quality-report.json", markdown: "summary.md", html: "dashboard.html"} as const;
+export const reportFiles = {json: "quality-report.json", markdown: "summary.md", html: "dashboard.html", ai: "ai-context.json"} as const;
 
 const needsResultToState: Record<string, JobExecutionState> = {
   success: "Success",
@@ -163,15 +164,33 @@ export function generateReport(input: GenerateInput): QualityReport {
   });
 }
 
-// 3つの出力を書く。既存ファイルは上書きしない（"wx"）。JSON・Markdown・HTMLは同じ report から描画する。
+// 出力を書く。既存ファイルは上書きしない（"wx"）。JSON・Markdown・HTML・AI向けJSONは同じ report から作る。
+// AI向けの ai-context.json は先に作っておき、作れなかった場合は書かない（Summaryにも載せない）。
+// その失敗で Human Interface（summary.md / dashboard.html / quality-report.json）を失わないようにする。
+// aiContext を引数で渡せるのは、生成失敗時の挙動をTestで確かめるため。null は「作れなかった」を表す
+// （JavaScriptでは引数に undefined を渡すと既定値が使われるため、undefined では表せない）。
 export function writeReport(
   report: QualityReport,
   outputDirectory: string,
   options: {dashboardArtifact?: string; history?: HistoryAnalysis; snapshotNote?: string} = {},
+  aiContext: string | null = tryRenderAiContext(report) ?? null,
 ): void {
   if (!lstatSync(outputDirectory).isDirectory()) throw Error("output");
+  // 生成できたことと保存できたことを分ける。ai-context.json は Summary より先に保存し、
+  // 保存できた場合だけ Summary に載せる。保存に失敗しても Human Interface（JSON・Summary・Dashboard）は書く。
+  let aiContextSaved = false;
+  if (aiContext === null) {
+    console.error("AI_CONTEXT_UNAVAILABLE");
+  } else {
+    try {
+      writeFileSync(join(outputDirectory, reportFiles.ai), aiContext, {flag: "wx"});
+      aiContextSaved = true;
+    } catch {
+      console.error("AI_CONTEXT_NOT_SAVED");
+    }
+  }
   writeFileSync(join(outputDirectory, reportFiles.json), JSON.stringify(report, null, 2) + "\n", {flag: "wx"});
-  writeFileSync(join(outputDirectory, reportFiles.markdown), renderMarkdown(report, options), {flag: "wx"});
+  writeFileSync(join(outputDirectory, reportFiles.markdown), renderMarkdown(report, {...options, aiContextAvailable: aiContextSaved}), {flag: "wx"});
   writeFileSync(join(outputDirectory, reportFiles.html), renderHtml(report, options), {flag: "wx"});
 }
 

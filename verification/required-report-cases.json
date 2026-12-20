@@ -291,6 +291,26 @@
       "required": true,
       "source": "tests/integration/report.test.ts",
       "testName": "I07-11 report artifact link is shown only for a saved artifact of the same run"
+    },
+    {
+      "id": "U03-19",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-19 AI context is a bounded, failure-first projection of the same report"
+    },
+    {
+      "id": "I07-12",
+      "guarantees": [
+        "I-07"
+      ],
+      "layer": "report-integration",
+      "required": true,
+      "source": "tests/integration/report.test.ts",
+      "testName": "I07-12 committed snapshots from earlier phases still render without guessing new fields"
     }
   ]
 }

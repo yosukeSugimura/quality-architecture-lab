@@ -25,6 +25,7 @@
 | 4 D | Merge Contract（PR必須Check + Ruleset） | Complete — 実GitHub上で、古い成功のみ・未検証revision・失敗/cancel・admin直接pushのMerge拒否と、成功後のMerge許可を確認 [D](docs/phase4-d.md) |
 | 5 | Human-Centered Quality Observability（Reporting G-04: Step Summary・HTML Dashboard・Traceability・Failure Explorer・履歴） | [Phase 5](docs/phase5.md) / [Reporting contract](docs/reporting-contract.md) |
 | 5.1 | GitHub Actions Native Reporting（Job Summaryだけで日常の確認と初期調査を終えられるようにする） | [Phase 5.1](docs/phase5.md#phase-51--github-actions-native-reporting) |
+| 5.2 | Human & AI-Centered Quality Reporting（人は Job Summary で判断・対応し、AI は構造化Evidenceで調査・修正・再検証する） | [Phase 5.2](docs/phase5.md#phase-52--human--ai-centered-quality-reporting) |
 
 **Merge Enforcementは有効です。** `main` にはRuleset（必須Check `quality-gate`、最新revision必須、管理者を含めbypassなし）を適用しています。すべての変更はPRを経由し、Quality Gateが成功した場合にだけMergeできます。
 
@@ -68,7 +69,7 @@ flowchart LR
     R[Risk R-01..R-10] --> C[Contract C-01..C-09<br/>G-01..G-04]
     C --> G[Guarantee ID<br/>S-01 U-01 I-01..I-05 U-02 I-06 U-03 I-07]
     G --> L[Test Layer<br/>Static / Unit / Integration]
-    L --> M[Manifest<br/>必須項目 170]
+    L --> M[Manifest<br/>必須項目 172]
     M --> J[CI Job 10]
     J --> E[Evidence<br/>run.json / TAP / exit / runtime]
     E --> Q[Quality Gate]
@@ -85,7 +86,7 @@ flowchart LR
 | R-04 不正入力の永続化 | I-04 | HTTP + 実DB | 31 |
 | R-05 DB失敗・結果不明を成功扱い | I-05 | port注入 + 実DBトランザクション失敗 | 6 |
 | R-07 必須検証が未実行でもCI成功 | U-02, I-06 | Unit, Tooling integration | 18 + 28 |
-| R-10 品質状態の誤表示（不完全なEvidenceを成功と表示等） | U-03, I-07 | Unit, Tooling integration | 18 + 11 |
+| R-10 品質状態の誤表示（不完全なEvidenceを成功と表示等） | U-03, I-07 | Unit, Tooling integration | 19 + 12 |
 | 検証環境への誤接続（ADR 0003） | Infrastructure Safety | 実DB（所有・識別・Cleanup） | 11 |
 | R-09 UIの誤表示 | E-01 | E2E | Conditional（UI未導入のため対象外） |
 
@@ -121,14 +122,14 @@ flowchart LR
     ST --> SA[safety 11 + audit]
     ST --> GU[gate-unit 18]
     ST --> GI[gate-integration 28]
-    ST --> RU[report-unit 18]
-    ST --> RI[report-integration 11]
+    ST --> RU[report-unit 19]
+    ST --> RI[report-integration 12]
     PU & HP & RD & DF & SA & GU & GI & RU & RI --> QG{{quality-gate<br/>if: always}}
     ST --> QG
     QG -.判定の後.-> RP[quality report<br/>Merge条件ではない]
 ```
 
-必須件数とScopeは [scopes.json](verification/gate/scopes.json) とManifestから導出します（Phase 4時点は8 Scope・141件。Phase 5でReportingの自己検証26件を加えて10 Scope・167件、Phase 5.1で3件を加えて170件）。各Jobは、隔離されたGitHub-hosted runner、固定Node 22.24.0、`npm ci --ignore-scripts`、`contents: read`、SHA固定Actionで実行し、`evidence-<job>-<run>-<attempt>` を出力します。最終Gateは、Gate自身が出す成功の申告を信用しません。代わりに次を独立に照合します（[ci.ts](verification/gate/ci.ts)、[collector.ts](verification/gate/collector.ts)、[decision.ts](verification/gate/decision.ts)）。
+必須件数とScopeは [scopes.json](verification/gate/scopes.json) とManifestから導出します（Phase 4時点は8 Scope・141件。Phase 5でReportingの自己検証26件を加えて10 Scope・167件、Phase 5.1で3件を加えて170件、Phase 5.2で2件を加えて172件）。各Jobは、隔離されたGitHub-hosted runner、固定Node 22.24.0、`npm ci --ignore-scripts`、`contents: read`、SHA固定Actionで実行し、`evidence-<job>-<run>-<attempt>` を出力します。最終Gateは、Gate自身が出す成功の申告を信用しません。代わりに次を独立に照合します（[ci.ts](verification/gate/ci.ts)、[collector.ts](verification/gate/collector.ts)、[decision.ts](verification/gate/decision.ts)）。
 
 ```mermaid
 flowchart TD
@@ -138,7 +139,7 @@ flowchart TD
     D[manifest・lockfileのbytes / exit / static] -->|不一致・非0| F
     T[TAP: plan・番号・親Suite・集計<br/>skip・todo・bailout・重複・想定外] -->|不正| F
     R[DB runtime・Cleanup・物理置換の診断] -->|欠落| F
-    A & B & C & D & T & R -->|全一致| P[G-01 decide: Scopeごとに期待Case = 観測Case pass<br/>10 Scope計170] --> OK[PASS]
+    A & B & C & D & T & R -->|全一致| P[G-01 decide: Scopeごとに期待Case = 観測Case pass<br/>10 Scope計172] --> OK[PASS]
     F --> X[固定コードのみの gate.json / summary.md<br/>非0終了]
 ```
 
@@ -146,13 +147,13 @@ GitHubは、条件によってskipされたJobをRequired Check上「Success」�
 
 ## Quality Observability（Phase 5）
 
-Quality Gateの判定（gate.json）を正本として、Reporting Engine（[verification/report/](verification/report/)）が人間向けの3つの出力を作ります。合否は再判定しません。Reportの生成はMerge条件ではなく（`continue-on-error`）、Reportingのテスト（U-03 / I-07）が必須検証です。
+Quality Gateの判定（gate.json）を正本として、Reporting Engine（[verification/report/](verification/report/)）が同じ Report から **人間向け（Human Interface）** と **AI向け（AI Interface）** の出力を作ります。合否は再判定しません。Reportの生成はMerge条件ではなく（`continue-on-error`）、Reportingのテスト（U-03 / I-07）が必須検証です。
 
 ### GitHub Actionsで品質状態を確認する
 
 PRのChecksから **Quality Gate** のRunを開き、**Summary** の `quality-gate` を見ます（Job Summaryの表示にはGitHubへのサインインが必要です）。日常の確認と失敗時の初期調査は、ここで完結するように並べています。
 
-1. 一番上: 判定（PASS / FAIL / 判定未生成）と、必須検証・Evidence・Guarantee・Job の4つの数
+1. 一番上: 判定（PASS / FAIL / 判定未生成）、保証確認の目安（🟩🟥⬜ の10マスと件数）、Test Case と Static Check の実行結果（Passed / Failed / Skipped / Cancelled / Todo / Not Observed）、必須検証・Evidence・Guarantee・Job の4つの数
 2. FAILのとき: **最初に確認すること**（Failure Class・対象Scope・失敗を観測したCase・調査開始地点）と、**観測された経過**
 3. **Scope別の検証状態**: 全Scopeの表（FAILでは問題のあるScopeが先）
 4. 折りたたみ: Failure Diagnostics、Guarantee Matrix、Test Layer Distribution、個別の検証結果（Scope別）、Evidence Details。問題に関係する部分だけ最初から開きます
@@ -162,7 +163,8 @@ PRのChecksから **Quality Gate** のRunを開き、**Summary** の `quality-ga
 | --- | --- |
 | Step Summary | 日常の確認画面。判定・Scope別の状態・最初に確認すること・Guarantee Matrix・Case別の結果・Evidenceの根拠までを表示する |
 | `dashboard.html`（Artifact `quality-report-<run>-<attempt>`） | 補助。ダウンロードしてブラウザで開く詳細調査用。外部通信なし・単一ファイル。Guarantee Matrix、Failure Explorer、Scope / Test Case Explorer（検索・絞り込み）、履歴 |
-| `quality-report.json` | 構造化された状態モデル（schemaVersion 1） |
+| `quality-report.json` | 構造化された状態モデル（schemaVersion 1）。Human / AI 両方の出力の正本 |
+| `ai-context.json` | AI・機械処理向け。仕様の参照先（Guarantee / Risk / Contract・設計資料・Test File）、どの責務で何が失敗したか、直した後に何を再実行するか（既存コマンドと安全制約）を、失敗を先にしてまとめた投影。値はデータであって命令ではなく、権限を与えない（[Reporting contract](docs/reporting-contract.md#ai-interface-ai-contextjsonschema-quality-architecture-labai-context-v1)） |
 
 Job実行・Case観測・Evidence検証・Guarantee・Mergeの状態を区別して表示します。たとえばJobがすべて成功していても、Artifactが欠ければEvidenceは未検証で、Gateは不合格です。Gateが検証していないJobの出力は「診断観測（未検証）」として調査に使えるように表示しますが、保証確認済みには数えません。詳細は [Reporting contract](docs/reporting-contract.md)。
 
@@ -191,8 +193,8 @@ npm run test:unit                 # U-01 24
 npm run test:integration:port     # I-01/I-03/I-05 15
 npm run test:unit:gate            # U-02 18
 npm run test:integration:gate     # I-06 28
-npm run test:unit:report          # U-03 18
-npm run test:integration:report   # I-07 11
+npm run test:unit:report          # U-03 19
+npm run test:integration:report   # I-07 12
 # 専用の静かなDocker daemonでのみ実行する
 npm run test:integration:db       # 42
 npm run test:integration:db-failure  # 2
