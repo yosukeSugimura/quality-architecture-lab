@@ -2,7 +2,7 @@
 
 > 必要な品質を維持しながら、不要な検証・保守・調査を減らす。
 
-架空のマルチテナント型リソース管理API（GET/PATCH、viewer/editor認可、テナント分離）を題材に、**Risk → Contract → Guarantee → Test Strategy → Test → Execution → Evidence → Quality Gate → Merge Contract** を一続きの構造として設計・実装・検証する個人の技術実験です。勤務先のコード、データ、内部仕様は使用していません。
+架空のマルチテナント型リソース管理API（GET/PATCH、viewer/editor認可、テナント分離）を題材に、**Risk → Contract → Guarantee → Test Strategy → Test → Execution → Evidence → Quality Gate → Merge Contract → Observability** を一続きの構造として設計・実装・検証する個人の技術実験です。勤務先のコード、データ、内部仕様は使用していません。
 
 題材のAPIは意図的に小さくしています。成果として示したいのは機能やテスト件数ではありません。次の判断を、実行できるコードと検証可能なEvidenceで示すことです。
 
@@ -10,8 +10,9 @@
 - 「CIが緑」と「必要な検証がすべて実行され成功した」を区別し、後者だけを通す
 - 検証そのものが事故の原因にならないよう、隔離・所有確認・Cleanupを先に設計する
 - 保証済みと未保証を書き分ける
+- 結果を、人間が判断の順序どおりに読める形で示す（合否はGateだけが決め、表示側は再判定しない）
 
-## Current status (2026-12-17)
+## Current status (2026-12-20)
 
 | Phase | 内容 | Status |
 | --- | --- | --- |
@@ -22,6 +23,7 @@
 | 4 B | G-02/G-03 収集・診断（I-06, 26 Case） | Complete — [B](docs/phase4-b.md) |
 | 4 C | 8 Jobを統合したQuality Gate（必須141項目） | Complete — 同一commit・単一Runで141/141成功、9 Artifact独立検証 [C](docs/phase4-c.md) |
 | 4 D | Merge Contract（PR必須Check + Ruleset） | Complete — 実GitHub上で、古い成功のみ・未検証revision・失敗/cancel・admin直接pushのMerge拒否と、成功後のMerge許可を確認 [D](docs/phase4-d.md) |
+| 5 | Human-Centered Quality Observability（Reporting G-04: Step Summary・HTML Dashboard・Traceability・Failure Explorer・履歴） | [Phase 5](docs/phase5.md) / [Reporting contract](docs/reporting-contract.md) |
 
 **Merge Enforcementは有効です。** `main` にはRuleset（必須Check `quality-gate`、最新revision必須、管理者を含めbypassなし）を適用しています。すべての変更はPRを経由し、Quality Gateが成功した場合にだけMergeできます。
 
@@ -38,9 +40,11 @@
 | 5 | [http.ts](src/infrastructure/http.ts) → [postgres.ts](src/infrastructure/postgres.ts) → [verified-db.ts](src/infrastructure/verified-db.ts) / [lab-db.ts](src/infrastructure/lab-db.ts) | HTTP・SQL・Transactionの境界と、検証用DBの安全条件 |
 | 6 | [tests/](tests/) と [Manifest](verification/required-cases.json) | 各Guaranteeを実行可能にしたTest Caseと、その層を選んだ理由 |
 | 7 | [decision.ts](verification/gate/decision.ts) → [collector.ts](verification/gate/collector.ts) → [cli.ts](verification/gate/cli.ts) → [ci.ts](verification/gate/ci.ts) | Quality Gate: 純粋判定（G-01）、Evidence収集（G-02）、診断（G-03）、CI接続 |
-| 8 | [quality-gate.yml](.github/workflows/quality-gate.yml) | 8つの検証Jobと最終判定の構成 |
+| 8 | [quality-gate.yml](.github/workflows/quality-gate.yml) | 10の検証Jobと最終判定、判定後のReport生成の構成 |
 | 9 | [Phase 4 D](docs/phase4-d.md) | Merge Contractと、実GitHub上で確認したMerge拒否 |
 | 10 | [Phase 4 C](docs/phase4-c.md) / [docs/evidence/](docs/evidence/) | 実際の検証結果（Run・Artifact・ハッシュ） |
+| 11 | [Reporting contract](docs/reporting-contract.md) → [build.ts](verification/report/build.ts) → [markdown.ts](verification/report/markdown.ts) / [html.ts](verification/report/html.ts) | Gateの判定を人間向けに写す方法（状態モデル・集計・Failure表示）と、再判定しない境界 |
+| 12 | [Phase 5](docs/phase5.md) / [docs/evidence/phase5/](docs/evidence/phase5/) | Reportingの検証結果、実Runから再構成したSnapshotとスクリーンショット |
 
 ## Product と Architecture
 
@@ -60,14 +64,16 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    R[Risk R-01..R-09] --> C[Contract C-01..C-09<br/>G-01..G-03]
-    C --> G[Guarantee ID<br/>S-01 U-01 I-01..I-05 U-02 I-06]
+    R[Risk R-01..R-10] --> C[Contract C-01..C-09<br/>G-01..G-04]
+    C --> G[Guarantee ID<br/>S-01 U-01 I-01..I-05 U-02 I-06 U-03 I-07]
     G --> L[Test Layer<br/>Static / Unit / Integration]
-    L --> M[Manifest<br/>Test Case ID 141]
-    M --> J[CI Job 8]
+    L --> M[Manifest<br/>必須項目 167]
+    M --> J[CI Job 10]
     J --> E[Evidence<br/>run.json / TAP / exit / runtime]
     E --> Q[Quality Gate]
     Q --> MC[Merge Contract]
+    Q --> O[Report<br/>Step Summary / Dashboard]
+    O --> H[Human decision]
 ```
 
 | Risk（抜粋） | Guarantee | 層 | 必須Case |
@@ -78,6 +84,7 @@ flowchart LR
 | R-04 不正入力の永続化 | I-04 | HTTP + 実DB | 31 |
 | R-05 DB失敗・結果不明を成功扱い | I-05 | port注入 + 実DBトランザクション失敗 | 6 |
 | R-07 必須検証が未実行でもCI成功 | U-02, I-06 | Unit, Tooling integration | 18 + 28 |
+| R-10 品質状態の誤表示（不完全なEvidenceを成功と表示等） | U-03, I-07 | Unit, Tooling integration | 16 + 10 |
 | 検証環境への誤接続（ADR 0003） | Infrastructure Safety | 実DB（所有・識別・Cleanup） | 11 |
 | R-09 UIの誤表示 | E-01 | E2E | Conditional（UI未導入のため対象外） |
 
@@ -113,25 +120,44 @@ flowchart LR
     ST --> SA[safety 11 + audit]
     ST --> GU[gate-unit 18]
     ST --> GI[gate-integration 28]
-    PU & HP & RD & DF & SA & GU & GI --> QG{{quality-gate<br/>if: always}}
+    ST --> RU[report-unit 16]
+    ST --> RI[report-integration 10]
+    PU & HP & RD & DF & SA & GU & GI & RU & RI --> QG{{quality-gate<br/>if: always}}
     ST --> QG
+    QG -.判定の後.-> RP[quality report<br/>Merge条件ではない]
 ```
 
-各Jobは、隔離されたGitHub-hosted runner、固定Node 22.24.0、`npm ci --ignore-scripts`、`contents: read`、SHA固定Actionで実行し、`evidence-<job>-<run>-<attempt>` を出力します。最終Gateは、Gate自身が出す成功の申告を信用しません。代わりに次を独立に照合します（[ci.ts](verification/gate/ci.ts)、[collector.ts](verification/gate/collector.ts)、[decision.ts](verification/gate/decision.ts)）。
+必須件数とScopeは [scopes.json](verification/gate/scopes.json) とManifestから導出します（Phase 4時点は8 Scope・141件。Phase 5でReportingの自己検証26件を加え、10 Scope・167件）。各Jobは、隔離されたGitHub-hosted runner、固定Node 22.24.0、`npm ci --ignore-scripts`、`contents: read`、SHA固定Actionで実行し、`evidence-<job>-<run>-<attempt>` を出力します。最終Gateは、Gate自身が出す成功の申告を信用しません。代わりに次を独立に照合します（[ci.ts](verification/gate/ci.ts)、[collector.ts](verification/gate/collector.ts)、[decision.ts](verification/gate/decision.ts)）。
 
 ```mermaid
 flowchart TD
-    A[8 Jobの needs.result] -->|success以外 / 欠落 / 余分| F[FAIL]
+    A[10 Jobの needs.result] -->|success以外 / 欠落 / 余分| F[FAIL]
     B[当該run・attemptのArtifact集合] -->|欠落 / 余分 / 旧attempt / download失敗| F
     C[run.json: commit・run・attempt・job・Node] -->|不一致| F
     D[manifest・lockfileのbytes / exit / static] -->|不一致・非0| F
     T[TAP: plan・番号・親Suite・集計<br/>skip・todo・bailout・重複・想定外] -->|不正| F
     R[DB runtime・Cleanup・物理置換の診断] -->|欠落| F
-    A & B & C & D & T & R -->|全一致| P[G-01 decide: Scopeごとに期待Case = 観測Case pass<br/>8 Scope計141] --> OK[PASS]
+    A & B & C & D & T & R -->|全一致| P[G-01 decide: Scopeごとに期待Case = 観測Case pass<br/>10 Scope計167] --> OK[PASS]
     F --> X[固定コードのみの gate.json / summary.md<br/>非0終了]
 ```
 
 GitHubは、条件によってskipされたJobをRequired Check上「Success」として扱います。また `always()` のJobはrunがcancelされても実行されます。このため `quality-gate` Jobには条件を付けず、最終stepで評価結果を強制します。skipやcancelが成功として報告されることはありません。
+
+## Quality Observability（Phase 5）
+
+Quality Gateの判定（gate.json）を正本として、Reporting Engine（[verification/report/](verification/report/)）が人間向けの3つの出力を作ります。合否は再判定しません。Reportの生成はMerge条件ではなく（`continue-on-error`）、Reportingのテスト（U-03 / I-07）が必須検証です。
+
+| 出力 | 用途 |
+| --- | --- |
+| Step Summary | 概要確認。PASSは要約だけ、FAILは「最初に確認すること」と観測された経過を先に出し、正常なScopeは折りたたむ |
+| `dashboard.html`（Artifact `quality-report-<run>-<attempt>`） | 詳細調査。外部通信なし・単一ファイル。Guarantee Matrix、Failure Explorer、Scope / Test Case Explorer（検索・絞り込み）、履歴 |
+| `quality-report.json` | 構造化された状態モデル（schemaVersion 1） |
+
+Job実行・Case観測・Evidence検証・Guarantee・Mergeの状態を区別して表示します。たとえばJobがすべて成功していても、Artifactが欠ければEvidenceは未検証で、Gateは不合格です。Gateが検証していないJobの出力は「診断観測（未検証）」として調査に使えるように表示しますが、保証確認済みには数えません。詳細は [Reporting contract](docs/reporting-contract.md)。
+
+![Static失敗の実Runを再構成したDashboard。最初に確認すること（static Failure）と、観測された経過（7 Job skipped → Evidence不足 → FAIL）が先頭に表示される](docs/evidence/phase5/screenshots/fail-static-skip-desktop-first-screen-light.png)
+
+上の画像は、Phase 4 Dの検証用PRで意図的にStatic失敗を起こした実Run（50057290228）を、ダウンロード済みのArtifactから再構成したSnapshotです（[docs/evidence/phase5/](docs/evidence/phase5/)）。
 
 ## Merge Contract（適用済み・実GitHub上で検証済み）
 
@@ -154,6 +180,8 @@ npm run test:unit                 # U-01 24
 npm run test:integration:port     # I-01/I-03/I-05 15
 npm run test:unit:gate            # U-02 18
 npm run test:integration:gate     # I-06 28
+npm run test:unit:report          # U-03 16
+npm run test:integration:report   # I-07 10
 # 専用の静かなDocker daemonでのみ実行する
 npm run test:integration:db       # 42
 npm run test:integration:db-failure  # 2
@@ -168,10 +196,10 @@ node --experimental-strip-types --test --test-reporter=tap verification/safety.t
 
 ## 資料
 
-[Product Contract](docs/product-contract.md) · [Architecture](docs/architecture.md) · [Risk analysis](docs/risk-analysis.md) · [Guarantee mapping](docs/guarantee-mapping.md) · [Test strategy](docs/test-strategy.md) · [Roadmap](docs/roadmap.md) · [Local run](docs/local-run.md) · ADR [0001](docs/decisions/0001-project-scope.md) [0002](docs/decisions/0002-test-layer-selection.md) [0003](docs/decisions/0003-execution-safety.md) [0004](docs/decisions/0004-minimal-implementation.md) · Phase 3 [plan](docs/phase3-plan.md) / [M3](docs/phase3-m3.md) · Phase 4 [plan](docs/phase4-plan.md) / [A](docs/phase4-a.md) / [B](docs/phase4-b.md) / [C](docs/phase4-c.md) / [D](docs/phase4-d.md)
+[Product Contract](docs/product-contract.md) · [Architecture](docs/architecture.md) · [Risk analysis](docs/risk-analysis.md) · [Guarantee mapping](docs/guarantee-mapping.md) · [Test strategy](docs/test-strategy.md) · [Roadmap](docs/roadmap.md) · [Local run](docs/local-run.md) · ADR [0001](docs/decisions/0001-project-scope.md) [0002](docs/decisions/0002-test-layer-selection.md) [0003](docs/decisions/0003-execution-safety.md) [0004](docs/decisions/0004-minimal-implementation.md) · Phase 3 [plan](docs/phase3-plan.md) / [M3](docs/phase3-m3.md) · Phase 4 [plan](docs/phase4-plan.md) / [A](docs/phase4-a.md) / [B](docs/phase4-b.md) / [C](docs/phase4-c.md) / [D](docs/phase4-d.md) · Phase 5 [record](docs/phase5.md) / [Reporting contract](docs/reporting-contract.md)
 
 ## 対象外
 
-本番認証、同時権限変更、commit結果不明時の結果確定、強制終了やDocker daemon障害時の回収、負荷・可用性、UI。悪意あるPRがWorkflow・Manifest・Gateを改ざんすることへの完全な真正性保証もScope外です（Reviewで担保します）。詳細は [Contract](docs/product-contract.md) と [Phase 4 plan](docs/phase4-plan.md) を参照してください。
+本番認証、同時権限変更、commit結果不明時の結果確定、強制終了やDocker daemon障害時の回収、負荷・可用性、ProductのUI（Quality DashboardはProductのUIではなく、E-01はConditionalのまま）。悪意あるPRがWorkflow・Manifest・Gateを改ざんすることへの完全な真正性保証もScope外です（Reviewで担保します）。詳細は [Contract](docs/product-contract.md) と [Phase 4 plan](docs/phase4-plan.md) を参照してください。
 
 [Portfolio](https://yosukesugimura.github.io/portfolio/)

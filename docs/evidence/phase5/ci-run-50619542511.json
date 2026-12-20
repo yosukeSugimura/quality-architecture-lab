@@ -1,0 +1,219 @@
+{
+ "schemaVersion": 1,
+ "milestone": "Phase 5",
+ "workflow": ".github/workflows/quality-gate.yml",
+ "event": "pull_request",
+ "pr": "#5",
+ "headSha": "7cef61cd1bbedc0e91d67ef4210c33557adf4fa8",
+ "identityMergeSha": "38df51b26d18cbee1fec651f9b9c2a77eda7ec78",
+ "runId": "50619542511",
+ "attempt": "1",
+ "runUrl": "https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50619542511",
+ "runtime": "Node v22.24.0; postgres:16.16 server_version_num=160016",
+ "jobs": {
+  "static": {
+   "id": 156193814205,
+   "conclusion": "success"
+  },
+  "real-db": {
+   "id": 156193922531,
+   "conclusion": "success"
+  },
+  "db-failure": {
+   "id": 156193922538,
+   "conclusion": "success"
+  },
+  "gate-unit": {
+   "id": 156193922561,
+   "conclusion": "success"
+  },
+  "http-port": {
+   "id": 156193922584,
+   "conclusion": "success"
+  },
+  "safety": {
+   "id": 156193922593,
+   "conclusion": "success"
+  },
+  "product-unit": {
+   "id": 156193922629,
+   "conclusion": "success"
+  },
+  "report-unit": {
+   "id": 156193922631,
+   "conclusion": "success"
+  },
+  "gate-integration": {
+   "id": 156193922647,
+   "conclusion": "success"
+  },
+  "report-integration": {
+   "id": 156193922651,
+   "conclusion": "success"
+  },
+  "quality-gate": {
+   "id": 156194097171,
+   "conclusion": "success"
+  }
+ },
+ "qualityGateSteps": {
+  "Checkout reviewed source": "success",
+  "Setup Node": "success",
+  "Install locked dependencies": "success",
+  "Download scoped current-attempt evidence": "success",
+  "Evaluate required evidence": "success",
+  "Build quality report": "success",
+  "Publish bounded summary": "success",
+  "Retain gate decision": "success",
+  "Retain quality report": "success",
+  "Enforce gate outcome": "success"
+ },
+ "artifacts": {
+  "quality-report-50619542511-1": {
+   "artifactId": 17363751162,
+   "bytes": 33505,
+   "zipSha256": "3f67cafa1087935709a767c65ef44e2d6a42378bcc650a840a15602f206353f0"
+  },
+  "evidence-gate-integration-50619542511-1": {
+   "artifactId": 17363711087,
+   "bytes": 3068,
+   "zipSha256": "a304bb71ccbe8cc8ae7f5b53401baba36fc288314fcd2020859a2a452ac90dfc"
+  },
+  "evidence-report-integration-50619542511-1": {
+   "artifactId": 17363676659,
+   "bytes": 2651,
+   "zipSha256": "0db321bd8687193d09d3ecddccca09996b80d7bef2233541de0fcf0cf4c3c5f6"
+  },
+  "evidence-db-failure-50619542511-1": {
+   "artifactId": 17363531536,
+   "bytes": 3393,
+   "zipSha256": "0f1d18b441b665aaa11e45e429a1321ab02b351fc923909148d170b8ed58b9b2"
+  },
+  "evidence-static-50619542511-1": {
+   "artifactId": 17363501648,
+   "bytes": 2564,
+   "zipSha256": "649c152d7875490624bc4a07f2ac7c174127962fbb62b960bf1702e34edf8894"
+  },
+  "evidence-gate-unit-50619542511-1": {
+   "artifactId": 17363423034,
+   "bytes": 2708,
+   "zipSha256": "6253b81d63461dc09c7c1a951604c956d89604ecad25ad565123ccb785426615"
+  },
+  "evidence-report-unit-50619542511-1": {
+   "artifactId": 17363087707,
+   "bytes": 2873,
+   "zipSha256": "61c9447bf45cf87eed681ec1e390a016e58029f5ee2afe64a5e6e0189499738b"
+  },
+  "evidence-safety-50619542511-1": {
+   "artifactId": 17363067779,
+   "bytes": 4759,
+   "zipSha256": "41a5db5016db6025bd5e47cc42d4b4c84df5152273e31d74d8081309f0867723"
+  },
+  "gate-decision-50619542511-1": {
+   "artifactId": 17362914846,
+   "bytes": 468,
+   "zipSha256": "29bed19fda62e522a3ee8ef05d4c4cb07ae8533ee960cdd1cc46c3f8aa6c7ace"
+  },
+  "evidence-real-db-50619542511-1": {
+   "artifactId": 17362849215,
+   "bytes": 4428,
+   "zipSha256": "11eba0ddd45bf4416f57cd34850e37d8d46b69ae28ca59bfddbf29cafe103718"
+  },
+  "evidence-product-unit-50619542511-1": {
+   "artifactId": 17362739700,
+   "bytes": 3240,
+   "zipSha256": "9810597aae935268cfbf0cf91210b2f33f921b0e7e9d1fa733eea96894eb837a"
+  },
+  "evidence-http-port-50619542511-1": {
+   "artifactId": 17362723856,
+   "bytes": 3261,
+   "zipSha256": "d98ce7b2b8ed84099c30de123429bf59c12c801a079bea0d79fdbbdd2b0c7547"
+  }
+ },
+ "requiredPerScope": {
+  "static": {
+   "required": 1,
+   "verified": 1
+  },
+  "product-unit": {
+   "required": 24,
+   "verified": 24
+  },
+  "http-port": {
+   "required": 15,
+   "verified": 15
+  },
+  "real-db": {
+   "required": 42,
+   "verified": 42
+  },
+  "db-failure": {
+   "required": 2,
+   "verified": 2
+  },
+  "safety": {
+   "required": 11,
+   "verified": 11
+  },
+  "gate-unit": {
+   "required": 18,
+   "verified": 18
+  },
+  "gate-integration": {
+   "required": 28,
+   "verified": 28
+  },
+  "report-unit": {
+   "required": 16,
+   "verified": 16
+  },
+  "report-integration": {
+   "required": 10,
+   "verified": 10
+  }
+ },
+ "required": 167,
+ "verified": 167,
+ "gateDecision": {
+  "pass": true,
+  "issues": [],
+  "omitted": 0
+ },
+ "independentVerification": [
+  "12 artifacts for this run and attempt; every ZIP SHA-256 equals the GitHub artifact digest",
+  "run.json identity equals the merge commit, run, attempt, job and Node v22.24.0 for all 10 scopes; merge commit parents are main 933e521 and PR head 7cef61c",
+  "each manifest byte-equal to the tested commit; exits 0; TAP: exact manifest names passed, no not ok / SKIP / TODO, fail/cancelled/skipped/todo 0 — 167 / 167 counted by a separate Python script",
+  "quality-report.json: PASS, 167 / 167, 10 / 10 Valid, per-scope verified and case ID set equal to the independent count; summary.md and dashboard.html show the same totals",
+  "replaying ci.ts gate and report/cli.ts locally at the tested commit on the downloaded artifacts (needs from the Jobs API) reproduced gate.json, summary.md, quality-report.json, summary.md and dashboard.html byte for byte"
+ ],
+ "probePr": {
+  "pr": "#6",
+  "state": "closed without merge; branch deleted",
+  "runs": [
+   {
+    "runId": "50620038478",
+    "change": "U01-02 expectation intentionally wrong",
+    "qualityGate": "failure",
+    "evaluate": "failure",
+    "buildQualityReport": "success",
+    "publishedSummary": "quality report",
+    "reportHeadline": "FAIL",
+    "primary": "JOB_NOT_SUCCESS product-unit (Failure)",
+    "observedFailedCases": [
+     "U01-02"
+    ],
+    "verified": "143/167"
+   },
+   {
+    "runId": "50620203122",
+    "change": "report step forced to exit 1",
+    "qualityGate": "success",
+    "gateDecision": "PASS",
+    "buildQualityReport": "exit code 1 (continue-on-error)",
+    "publishedSummary": "gate summary (fallback)",
+    "qualityReportArtifact": "not created",
+    "enforce": "success"
+   }
+  ]
+ }
+}

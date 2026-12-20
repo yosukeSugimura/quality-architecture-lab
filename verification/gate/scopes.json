@@ -69,5 +69,21 @@
     "count": 28,
     "report": "integration",
     "command": "npm run test:integration:gate"
+  },
+  {
+    "job": "report-unit",
+    "layer": "report-unit",
+    "manifestName": "required-report-cases.json",
+    "count": 16,
+    "report": "unit",
+    "command": "npm run test:unit:report"
+  },
+  {
+    "job": "report-integration",
+    "layer": "report-integration",
+    "manifestName": "required-report-cases.json",
+    "count": 10,
+    "report": "integration",
+    "command": "npm run test:integration:report"
   }
 ]

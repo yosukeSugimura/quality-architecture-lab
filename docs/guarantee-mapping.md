@@ -13,6 +13,8 @@ Status: Phase 3 Complete — S-01/U-01/I-01–I-05 verified together at e2e4cdd4
 | I-05 | R-03,R-05,R-06 | C-02,C-08 | Integration: 実DBで制御されたcommit前失敗とrollback、500固定code、内部情報非開示。commit結果不明はportで確定失敗と区別した結果を注入し、500 UPDATE_OUTCOME_UNKNOWN・成功応答なし・自動再試行なしを検証（実DBでの結果不明再現・結果確定は対象外）。更新0件→404も確認 | status/body, DB state, 呼び出し回数 |
 | U-02 | R-07 | G-01 | Unit: gate判定の欠落・重複・想定外・失敗・不正・skip | unit report |
 | I-06 | R-07,R-08 | G-01,G-02,G-03 | Tooling integration: synthetic report、必須Test Case ID欠落、runner/job失敗、skip、artifact欠落・破損、run/commit/attempt不一致を用いた収集・判定・診断、合成の秘密値がsummary/artifactに含まれないこと（実際のworkflow cancel/required checkはPhase 4で確認） | process exit, summary |
+| U-03 | R-10 | G-04 | Unit: Gate判定の写し方（PASS / FAIL / 判定未生成）、Evidence状態、診断観測を保証確認に数えないこと、Guarantee状態、件数の重複防止、Failure分類、Markdown / HTMLのEscape、履歴比較の条件 | unit report |
+| I-07 | R-10 | G-04 | Tooling integration: 実際のGate（ci.ts / cli.ts）の出力と合成Evidenceから、Report CLIがJSON・Markdown・HTMLを整合して生成すること。Job失敗、Static失敗と後続skip、Artifact欠落、旧Attempt、判定未生成、書き込み失敗。Gateの入出力を変更しないこと | process exit, report files |
 | E-01 | R-09 | C-09 | Browser E2E: UI導入かつ独自の画面契約がある場合のみ | trace on failure |
 
 ## Risk × Contract coverage
@@ -30,6 +32,7 @@ RiskとContractの組ごとに、対応するGuarantee IDを以下に明記す�
 | R-07 | G-01→U-02/I-06; G-02→I-06 |
 | R-08 | G-03→I-06 |
 | R-09 | C-09→E-01 (Conditional) |
+| R-10 | G-04→U-03/I-07 |
 
 ## Why these layers
 
@@ -101,3 +104,7 @@ Milestone B Complete: 26 required I-06 cases Verified; [B final evidence](phase4
 ## Current status (2026-12-17)
 
 Required set is now 141 (I-06 26 → 28: I06-27/28 cover the C adapter's needs binding and scope-set acceptance). Every required manifest entry maps to exactly one Quality Gate job; every Guarantee ID except E-01 (Conditional, no UI) has required cases. U-02/I-06 statuses above remain tied to their A/B tested commits. All 141 items verified together on `6d7c2dc5af0bb42563c688dcdf14aa947b8cb9c9`, Run [50051188942](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50051188942) ([Phase 4 C](phase4-c.md)). This supersedes the per-milestone tested commits as the current same-commit baseline. Merge enforcement is prepared, not applied ([Phase 4 D](phase4-d.md)). Real PR runs confirm that the gate fails on job failure, skipped required jobs and missing artifacts ([D](phase4-d.md)). Merge enforcement is not active. Since 2026-12-17 the gate result is enforced at merge by ruleset 29805645 ([D](phase4-d.md)).
+
+## Phase 5 (2026-12-20)
+
+R-10 → G-04 → U-03 / I-07 added for the reporting engine ([Reporting contract](reporting-contract.md)). 16 report-unit and 10 report-integration required cases in [required-report-cases.json](../verification/required-report-cases.json); the plan has 10 scopes and 167 required items (Phase 4's 141 unchanged). E-01 stays Conditional: the Quality Dashboard is a reporting UI, not the product UI that C-09 covers. The reporting engine reads this file's main table and the Risk × Contract table, so the column layout of both tables is part of the reporting contract (I07-09). Verification evidence: [Phase 5](phase5.md).

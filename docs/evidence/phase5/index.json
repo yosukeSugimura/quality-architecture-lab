@@ -1,0 +1,499 @@
+{
+ "capturedAt": "2026-12-20",
+ "note": "Phase 4 の実際の Quality Gate Run（GitHub Actions）から、ダウンロード済み Artifact と Jobs API の記録を Reporting Engine で再構成した Sanitized Snapshot。固定コード・Manifest上の既知のID / Test名・件数・時間だけを含み、Raw Log・TAP・ZIPは含まない。各Runは当時の Commit と Plan（Phase 4 は 8 Scope / 141件、Phase 5 は 10 Scope / 167件）に対する記録であり、現在の保証ではない。失敗例はすべて Phase 4 D の検証用PRで意図的に起こしたもの。",
+ "runs": [
+  {
+   "runId": "50051188942",
+   "attempt": "1",
+   "scenario": "Phase 4 C: workflow_dispatch による統合Quality Gateの初回実行（141/141）。",
+   "kind": "execution"
+  },
+  {
+   "runId": "50056244009",
+   "attempt": "1",
+   "scenario": "Phase 4 D: PR #1（PR trigger追加）の実行。",
+   "kind": "execution"
+  },
+  {
+   "runId": "50056650559",
+   "attempt": "1",
+   "scenario": "Phase 4 D: 検証用PR #2 の基準実行（変更なし）。",
+   "kind": "execution"
+  },
+  {
+   "runId": "50056986746",
+   "attempt": "1",
+   "scenario": "Phase 4 D: 検証用PR #2 で product・safety・gate の assertion を意図的に失敗させた実行。Product障害ではありません。",
+   "kind": "execution",
+   "file": "run-50056986746-1.json",
+   "slug": "fail-test-assertions"
+  },
+  {
+   "runId": "50057290228",
+   "attempt": "1",
+   "scenario": "Phase 4 D: 検証用PR #2 で意図的に型エラーを入れた実行。Static失敗により後続Jobが skip されます。",
+   "kind": "execution",
+   "file": "run-50057290228-1.json",
+   "slug": "fail-static-skip"
+  },
+  {
+   "runId": "50057512932",
+   "attempt": "1",
+   "scenario": "Phase 4 D: 検証用PR #2 で http-port の Artifact Upload を意図的に削除した実行。全Jobが成功しても Evidence 欠落で FAIL になります。",
+   "kind": "execution",
+   "file": "run-50057512932-1.json",
+   "slug": "fail-artifact-missing"
+  },
+  {
+   "runId": "50059315499",
+   "attempt": "2",
+   "scenario": "Phase 4 D: PR #1 の Attempt 2（Attempt 1 は cancel を検証。Attempt 1 の Artifact は取得時点で一覧に存在せず、履歴に含めていません）。",
+   "kind": "execution"
+  },
+  {
+   "runId": "50060349323",
+   "attempt": "1",
+   "scenario": "Phase 4 D closure の PR #3。",
+   "kind": "execution"
+  },
+  {
+   "runId": "50070884396",
+   "attempt": "1",
+   "scenario": "PR #4（Human Readability Review）の実行。",
+   "kind": "execution"
+  },
+  {
+   "runId": "50619542511",
+   "attempt": "1",
+   "kind": "execution",
+   "scenario": "Phase 5: PR #5（Reporting Engine）の実行。10 Scope・167件がすべて成功した例。",
+   "file": "run-50619542511-1.json",
+   "slug": "pass"
+  }
+ ],
+ "history": {
+  "entries": [
+   {
+    "runId": "50051188942",
+    "attempt": "1",
+    "commit": "6d7c2dc5af0bb42563c688dcdf14aa947b8cb9c9",
+    "decision": "PASS",
+    "failureClasses": [],
+    "requiredItems": 141,
+    "verifiedItems": 141,
+    "evidenceValid": 8,
+    "scopeCount": 8,
+    "jobsSucceeded": 8,
+    "missingArtifacts": [],
+    "testDurations": {
+     "product-unit": 74.955825,
+     "http-port": 250.839251,
+     "real-db": 5147.651292,
+     "db-failure": 3524.642763,
+     "safety": 8127.667687,
+     "gate-unit": 77.043948,
+     "gate-integration": 4030.54062
+    },
+    "jobDurations": {
+     "static": 18000,
+     "product-unit": 10000,
+     "http-port": 14000,
+     "real-db": 26000,
+     "db-failure": 27000,
+     "safety": 29000,
+     "gate-unit": 10000,
+     "gate-integration": 16000
+    },
+    "event": "workflow_dispatch",
+    "runStartedAt": "2026-12-17T12:19:03Z"
+   },
+   {
+    "runId": "50056244009",
+    "attempt": "1",
+    "commit": "0931994f0e23d8599b240f9c00c96f7267e3eb72",
+    "decision": "PASS",
+    "failureClasses": [],
+    "requiredItems": 141,
+    "verifiedItems": 141,
+    "evidenceValid": 8,
+    "scopeCount": 8,
+    "jobsSucceeded": 8,
+    "missingArtifacts": [],
+    "testDurations": {
+     "product-unit": 99.026281,
+     "http-port": 298.746501,
+     "real-db": 4332.763818,
+     "db-failure": 3995.245678,
+     "safety": 7352.788711,
+     "gate-unit": 92.301335,
+     "gate-integration": 4838.935761
+    },
+    "jobDurations": {
+     "static": 18000,
+     "product-unit": 12000,
+     "http-port": 11000,
+     "real-db": 28000,
+     "db-failure": 24000,
+     "safety": 29000,
+     "gate-unit": 12000,
+     "gate-integration": 15000
+    },
+    "event": "pull_request",
+    "runStartedAt": "2026-12-17T12:46:56Z"
+   },
+   {
+    "runId": "50056650559",
+    "attempt": "1",
+    "commit": "df9e26b952e2c767fa396fcdb35b23886e67b76f",
+    "decision": "PASS",
+    "failureClasses": [],
+    "requiredItems": 141,
+    "verifiedItems": 141,
+    "evidenceValid": 8,
+    "scopeCount": 8,
+    "jobsSucceeded": 8,
+    "missingArtifacts": [],
+    "testDurations": {
+     "product-unit": 81.95897,
+     "http-port": 308.582617,
+     "real-db": 3483.905181,
+     "db-failure": 2765.670323,
+     "safety": 8161.851047,
+     "gate-unit": 95.076106,
+     "gate-integration": 3336.397159
+    },
+    "jobDurations": {
+     "static": 17000,
+     "product-unit": 9000,
+     "http-port": 13000,
+     "real-db": 27000,
+     "db-failure": 29000,
+     "safety": 32000,
+     "gate-unit": 12000,
+     "gate-integration": 19000
+    },
+    "event": "pull_request",
+    "runStartedAt": "2026-12-17T12:49:10Z"
+   },
+   {
+    "runId": "50056986746",
+    "attempt": "1",
+    "commit": "cddbacd2627670aaa820d91c93e2e9cd756d3130",
+    "decision": "FAIL",
+    "failureClasses": [
+     "Job Execution"
+    ],
+    "requiredItems": 141,
+    "verifiedItems": 88,
+    "evidenceValid": 5,
+    "scopeCount": 8,
+    "jobsSucceeded": 5,
+    "missingArtifacts": [],
+    "testDurations": {
+     "product-unit": 103.307224,
+     "http-port": 271.62916,
+     "real-db": 3153.34529,
+     "db-failure": 2218.256781,
+     "safety": 8863.219922,
+     "gate-unit": 131.774136,
+     "gate-integration": 3413.558117
+    },
+    "jobDurations": {
+     "static": 15000,
+     "product-unit": 10000,
+     "http-port": 10000,
+     "real-db": 25000,
+     "db-failure": 21000,
+     "safety": 28000,
+     "gate-unit": 12000,
+     "gate-integration": 20000
+    },
+    "event": "pull_request",
+    "runStartedAt": "2026-12-17T12:51:02Z",
+    "primaryCode": "JOB_NOT_SUCCESS"
+   },
+   {
+    "runId": "50057290228",
+    "attempt": "1",
+    "commit": "738b3960f95c4be8d536a3ffa2997f2c0b487587",
+    "decision": "FAIL",
+    "failureClasses": [
+     "Job Execution"
+    ],
+    "requiredItems": 141,
+    "verifiedItems": 0,
+    "evidenceValid": 0,
+    "scopeCount": 8,
+    "jobsSucceeded": 0,
+    "missingArtifacts": [],
+    "testDurations": {},
+    "jobDurations": {
+     "static": 16000,
+     "http-port": 0,
+     "real-db": 0,
+     "safety": 0
+    },
+    "event": "pull_request",
+    "runStartedAt": "2026-12-17T12:52:43Z",
+    "primaryCode": "JOB_NOT_SUCCESS"
+   },
+   {
+    "runId": "50057512932",
+    "attempt": "1",
+    "commit": "34a0e55b2f66e815b276be4b271afecc6c5e9e06",
+    "decision": "FAIL",
+    "failureClasses": [
+     "Evidence Transport"
+    ],
+    "requiredItems": 141,
+    "verifiedItems": 0,
+    "evidenceValid": 0,
+    "scopeCount": 8,
+    "jobsSucceeded": 8,
+    "missingArtifacts": [
+     "http-port"
+    ],
+    "testDurations": {
+     "product-unit": 97.002681,
+     "real-db": 2947.572138,
+     "db-failure": 4007.845721,
+     "safety": 12914.159916,
+     "gate-unit": 134.542567,
+     "gate-integration": 3073.057937
+    },
+    "jobDurations": {
+     "static": 11000,
+     "product-unit": 11000,
+     "http-port": 11000,
+     "real-db": 26000,
+     "db-failure": 25000,
+     "safety": 40000,
+     "gate-unit": 14000,
+     "gate-integration": 17000
+    },
+    "event": "pull_request",
+    "runStartedAt": "2026-12-17T12:53:57Z",
+    "primaryCode": "TRANSPORT_FAILED"
+   },
+   {
+    "runId": "50059315499",
+    "attempt": "2",
+    "commit": "177600b527ddf951abd01036f4ad7c17d0a01ba8",
+    "decision": "PASS",
+    "failureClasses": [],
+    "requiredItems": 141,
+    "verifiedItems": 141,
+    "evidenceValid": 8,
+    "scopeCount": 8,
+    "jobsSucceeded": 8,
+    "missingArtifacts": [],
+    "testDurations": {
+     "product-unit": 100.695149,
+     "http-port": 229.985258,
+     "real-db": 2985.092913,
+     "db-failure": 2269.791827,
+     "safety": 7887.478678,
+     "gate-unit": 90.976204,
+     "gate-integration": 5348.614423
+    },
+    "jobDurations": {
+     "static": 13000,
+     "product-unit": 14000,
+     "http-port": 9000,
+     "real-db": 28000,
+     "db-failure": 23000,
+     "safety": 28000,
+     "gate-unit": 11000,
+     "gate-integration": 16000
+    },
+    "event": "pull_request",
+    "runStartedAt": "2026-12-17T13:05:09Z"
+   },
+   {
+    "runId": "50060349323",
+    "attempt": "1",
+    "commit": "a1f6d68eaaaf32c14eefd935c46f198c460ba3c0",
+    "decision": "PASS",
+    "failureClasses": [],
+    "requiredItems": 141,
+    "verifiedItems": 141,
+    "evidenceValid": 8,
+    "scopeCount": 8,
+    "jobsSucceeded": 8,
+    "missingArtifacts": [],
+    "testDurations": {
+     "product-unit": 118.123518,
+     "http-port": 326.822967,
+     "real-db": 4100.190049,
+     "db-failure": 3853.803502,
+     "safety": 9265.08024,
+     "gate-unit": 175.035661,
+     "gate-integration": 3353.611262
+    },
+    "jobDurations": {
+     "static": 15000,
+     "product-unit": 12000,
+     "http-port": 13000,
+     "real-db": 22000,
+     "db-failure": 25000,
+     "safety": 32000,
+     "gate-unit": 11000,
+     "gate-integration": 17000
+    },
+    "event": "pull_request",
+    "runStartedAt": "2026-12-17T13:09:13Z"
+   },
+   {
+    "runId": "50070884396",
+    "attempt": "1",
+    "commit": "f39e2f744e44fb87cf5250e5de59489eeb15fde1",
+    "decision": "PASS",
+    "failureClasses": [],
+    "requiredItems": 141,
+    "verifiedItems": 141,
+    "evidenceValid": 8,
+    "scopeCount": 8,
+    "jobsSucceeded": 8,
+    "missingArtifacts": [],
+    "testDurations": {
+     "product-unit": 100.908598,
+     "http-port": 209.25769,
+     "real-db": 2892.515695,
+     "db-failure": 2878.032858,
+     "safety": 9992.691927,
+     "gate-unit": 82.523744,
+     "gate-integration": 4717.194559
+    },
+    "jobDurations": {
+     "static": 19000,
+     "product-unit": 9000,
+     "http-port": 12000,
+     "real-db": 25000,
+     "db-failure": 29000,
+     "safety": 32000,
+     "gate-unit": 17000,
+     "gate-integration": 15000
+    },
+    "event": "pull_request",
+    "runStartedAt": "2026-12-17T14:03:52Z"
+   },
+   {
+    "runId": "50619542511",
+    "attempt": "1",
+    "commit": "38df51b26d18cbee1fec651f9b9c2a77eda7ec78",
+    "decision": "PASS",
+    "failureClasses": [],
+    "requiredItems": 167,
+    "verifiedItems": 167,
+    "evidenceValid": 10,
+    "scopeCount": 10,
+    "jobsSucceeded": 10,
+    "missingArtifacts": [],
+    "testDurations": {
+     "product-unit": 76.550142,
+     "http-port": 255.10589,
+     "real-db": 4652.552932,
+     "db-failure": 2204.710395,
+     "safety": 8053.350611,
+     "gate-unit": 96.82137,
+     "gate-integration": 4393.062227,
+     "report-unit": 155.030935,
+     "report-integration": 14758.894184
+    },
+    "jobDurations": {
+     "static": 17000,
+     "product-unit": 11000,
+     "http-port": 14000,
+     "real-db": 29000,
+     "db-failure": 27000,
+     "safety": 30000,
+     "gate-unit": 15000,
+     "gate-integration": 16000,
+     "report-unit": 14000,
+     "report-integration": 27000
+    },
+    "event": "pull_request",
+    "runStartedAt": "2026-12-20T11:31:56Z"
+   }
+  ],
+  "decisions": {
+   "PASS": 7,
+   "FAIL": 3,
+   "UNAVAILABLE": 0
+  },
+  "failureClassCounts": {
+   "Job Execution": 2,
+   "Evidence Transport": 1
+  },
+  "runsWithMissingEvidence": 1,
+  "requiredItemChanges": [
+   {
+    "runId": "50619542511",
+    "attempt": "1",
+    "from": 141,
+    "to": 167
+   }
+  ],
+  "reruns": [
+   {
+    "runId": "50059315499",
+    "attempts": [
+     "2"
+    ]
+   }
+  ],
+  "scopeTestDuration": {
+   "product-unit": {
+    "runs": 9,
+    "minMs": 74.955825,
+    "maxMs": 118.123518
+   },
+   "http-port": {
+    "runs": 8,
+    "minMs": 209.25769,
+    "maxMs": 326.822967
+   },
+   "real-db": {
+    "runs": 9,
+    "minMs": 2892.515695,
+    "maxMs": 5147.651292
+   },
+   "db-failure": {
+    "runs": 9,
+    "minMs": 2204.710395,
+    "maxMs": 4007.845721
+   },
+   "safety": {
+    "runs": 9,
+    "minMs": 7352.788711,
+    "maxMs": 12914.159916
+   },
+   "gate-unit": {
+    "runs": 9,
+    "minMs": 77.043948,
+    "maxMs": 175.035661
+   },
+   "gate-integration": {
+    "runs": 9,
+    "minMs": 3073.057937,
+    "maxMs": 5348.614423
+   },
+   "report-unit": {
+    "runs": 1,
+    "minMs": 155.030935,
+    "maxMs": 155.030935
+   },
+   "report-integration": {
+    "runs": 1,
+    "minMs": 14758.894184,
+    "maxMs": 14758.894184
+   }
+  },
+  "caseVariation": {
+   "analyzable": false,
+   "reason": "同じCommit・同じRuntimeで結果が観測されたRunが2つ以上ないため、Caseの結果変動（Flaky）は分析できません。異なるCommit間の成功・失敗の違いは、Flakyの根拠にしていません。",
+   "comparableGroups": 0,
+   "candidates": []
+  }
+ }
+}

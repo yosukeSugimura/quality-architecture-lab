@@ -14,7 +14,9 @@
     "test:integration:port": "node --experimental-strip-types --test --test-reporter=tap tests/integration/http-auth.test.ts tests/integration/failure.test.ts",
     "test:integration:db": "node --experimental-strip-types --test --test-reporter=tap tests/integration/resources.test.ts",
     "test:integration:db-failure": "node --experimental-strip-types --test --test-reporter=tap tests/integration/database-failure.test.ts",
-    "test:integration:gate": "node --experimental-strip-types --test --test-reporter=tap tests/integration/gate.test.ts"
+    "test:integration:gate": "node --experimental-strip-types --test --test-reporter=tap tests/integration/gate.test.ts",
+    "test:unit:report": "node --experimental-strip-types --test --test-reporter=tap tests/unit/report.test.ts",
+    "test:integration:report": "node --experimental-strip-types --test --test-reporter=tap tests/integration/report.test.ts"
   },
   "dependencies": {
     "pg": "8.16.3"

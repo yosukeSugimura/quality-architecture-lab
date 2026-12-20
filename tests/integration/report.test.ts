@@ -1,0 +1,350 @@
+import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {createHash} from "node:crypto";
+import {cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {test} from "node:test";
+import type {TestContext} from "node:test";
+import {loadPlan} from "../../verification/gate/plan.ts";
+import {generateReport} from "../../verification/report/cli.ts";
+import type {QualityReport} from "../../verification/report/model.ts";
+import {postgresImage} from "../../src/infrastructure/lab-db.ts";
+
+// I-07 → G-04: 実際の Quality Gate（ci.ts prepare / ci.ts gate）と Report CLI（verification/report/cli.ts）を
+// サブプロセスで順に実行し、Collector → Gate → Reporting の責務境界を確認する。
+// - 期待値はレビュー済みの scopes.json と Manifest から導出する（件数をハードコードしない）。
+// - Evidenceは一時ディレクトリ上の合成ファイル。Docker・ネットワーク・GitHub APIは使わない。
+// - 各Caseは正常対照（全Scope成功・Gate PASS）から1か所だけ変えて、Reportの表示を確認する。
+// - Gateの判定の正しさは I-06 / U-02 の範囲。ここでは「Gateの判定をReportが正しく写すか」だけを見る。
+
+const plan = loadPlan(path => readFileSync(path));
+const totalRequired = plan.reduce((total, scope) => total + scope.cases.length, 0);
+const ctx = {
+  GITHUB_SHA: "c".repeat(40),
+  GITHUB_RUN_ID: "456",
+  GITHUB_RUN_ATTEMPT: "2",
+  GITHUB_REPOSITORY: "owner/lab",
+  GITHUB_SERVER_URL: "https://github.com",
+  GITHUB_EVENT_NAME: "pull_request",
+};
+const execution = {repository: ctx.GITHUB_REPOSITORY, commit: ctx.GITHUB_SHA, runId: ctx.GITHUB_RUN_ID, attempt: ctx.GITHUB_RUN_ATTEMPT};
+
+const block = (n: number, name: string, indent = "", ok = true, yaml = "") =>
+  indent + "# Subtest: " + name + "\n" + indent + (ok ? "ok " : "not ok ") + n + " - " + name + "\n"
+  + indent + "  ---\n" + indent + "  duration_ms: 1.5\n" + yaml + indent + "  ...\n";
+const totals = (n: number, fail = 0) =>
+  "# tests " + n + "\n# suites 0\n# pass " + (n - fail) + "\n# fail " + fail + "\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 25\n";
+
+function run(script: string, args: string[], env: Record<string, string>) {
+  return spawnSync(process.execPath, ["--experimental-strip-types", script, ...args], {
+    encoding: "utf8",
+    timeout: 30000,
+    env: {PATH: process.env.PATH ?? "", ...ctx, ...env},
+  });
+}
+
+const allSucceeded = () => Object.fromEntries(plan.map(scope => [scope.plan.job, {result: "success", outputs: {}}]));
+
+function pipeline(t: TestContext) {
+  const root = mkdtempSync(join(tmpdir(), "report-pipeline-"));
+  t.after(() => rmSync(root, {recursive: true, force: true}));
+  const input = join(root, "input");
+  const dirOf = (job: string, attempt = ctx.GITHUB_RUN_ATTEMPT) => join(input, "evidence-" + job + "-" + ctx.GITHUB_RUN_ID + "-" + attempt);
+
+  // 正常対照: 各Scopeを ci.ts prepare で準備し、全必須Caseが成功した合成Reportを置く。
+  const writeReport = (job: string, failing: string[] = [], yaml = "") => {
+    const {plan: scopePlan, cases} = plan.find(scope => scope.plan.job === job)!;
+    const dir = dirOf(job);
+    const write = (name: string, value: string) => writeFileSync(join(dir, name), value);
+    if (scopePlan.report === "static") {
+      write("static.log", "> tsc --noEmit\n");
+      write("static.exit", failing.length ? "2\n" : "0\n");
+      return;
+    }
+    const indent = scopePlan.parent ? "    " : "";
+    const body = cases.map((item, index) =>
+      block(index + 1, item.testName, indent, !failing.includes(item.id), failing.includes(item.id) ? yaml : "")).join("");
+    const diagnostics = scopePlan.cleanup
+      ? ["# PostgreSQL server_version_num=160016", ...(scopePlan.physicalReplacement ? ["# M0 real physical replacement verified"] : []), "# " + scopePlan.cleanup].map(line => line + "\n").join("")
+      : "";
+    write(scopePlan.report + ".tap", scopePlan.parent
+      ? "TAP version 13\n# Subtest: " + scopePlan.parent + "\n" + body + "    1.." + cases.length + "\n" + diagnostics
+        + "ok 1 - " + scopePlan.parent + "\n  ---\n  duration_ms: 2\n  ...\n1..1\n" + totals(cases.length + 1)
+      : "TAP version 13\n" + body + diagnostics + "1.." + cases.length + "\n" + totals(cases.length, failing.length));
+    write(scopePlan.report + ".exit", failing.length ? "1\n" : "0\n");
+    if (scopePlan.cleanup) {
+      write("postgres-image.txt", postgresImage + "\n");
+      write("image-digests.json", JSON.stringify(["postgres@" + postgresImage.split("@")[1]]));
+    }
+  };
+  for (const {plan: scopePlan} of plan) {
+    const prepared = run("verification/gate/ci.ts", ["prepare", dirOf(scopePlan.job)], {GITHUB_JOB: scopePlan.job});
+    assert.equal(prepared.status, 0, "ci.ts prepare requires the pinned Node runtime");
+    writeReport(scopePlan.job);
+  }
+
+  let n = 0;
+  // 実際のGate（ci.ts gate）で gate.json / summary.md を作る。
+  const gate = (needs: unknown = allSucceeded(), transport = "success") => {
+    const out = join(root, "gate-" + n++);
+    mkdirSync(out);
+    const result = run("verification/gate/ci.ts", ["gate", input], {GATE_NEEDS: JSON.stringify(needs), GATE_TRANSPORT: transport, GATE_OUTPUT: out});
+    return {out, status: result.status};
+  };
+  // Report CLI を実行し、3つの出力を読む。
+  const report = (gateOut: string, needs: unknown = allSucceeded(), out = join(root, "report-" + n++)) => {
+    mkdirSync(out, {recursive: true});
+    const result = run("verification/report/cli.ts", [], {
+      GATE_NEEDS: JSON.stringify(needs),
+      REPORT_GATE_OUTPUT: gateOut,
+      REPORT_EVIDENCE_DIR: input,
+      REPORT_OUTPUT: out,
+      REPORT_GENERATED_AT: "2026-12-20T00:00:00Z",
+    });
+    const read = (name: string) => {
+      try {
+        return readFileSync(join(out, name), "utf8");
+      } catch {
+        return undefined;
+      }
+    };
+    let json: QualityReport | undefined;
+    try {
+      json = JSON.parse(read("quality-report.json") ?? "") as QualityReport;
+    } catch {
+      json = undefined;
+    }
+    return {
+      status: result.status,
+      stderr: result.stderr,
+      out,
+      json,
+      markdown: read("summary.md"),
+      html: read("dashboard.html"),
+    };
+  };
+  return {root, input, dirOf, writeReport, gate, report};
+}
+
+const scopeOf = (report: QualityReport, job: string) => report.scopes.find(scope => scope.job === job)!;
+const stateOf = (report: QualityReport, id: string) => report.guarantees.find(item => item.id === id)?.state;
+
+test("I07-01 report from real gate PASS output is consistent across JSON Markdown and HTML", t => {
+  const {gate, report} = pipeline(t);
+  const decision = gate();
+  assert.equal(decision.status, 0);
+  const {status, json, markdown, html} = report(decision.out);
+  assert.equal(status, 0);
+  assert.ok(json && markdown && html);
+  assert.equal(json.gate.decision, "PASS");
+  // 件数はPlanから導出した値と一致し、3つの出力で同じ値を表示する。
+  assert.equal(json.totals.requiredItems, totalRequired);
+  assert.equal(json.totals.verifiedItems, totalRequired);
+  assert.equal(json.totals.scopeCount, plan.length);
+  assert.equal(json.totals.evidenceScopes.Valid, plan.length);
+  assert.ok(markdown.startsWith("## ✅ Quality Gate: PASS\n"));
+  assert.ok(markdown.includes("**" + totalRequired + " / " + totalRequired + "** 保証確認済み"));
+  assert.ok(markdown.includes(plan.length + " / " + plan.length + " Valid"));
+  assert.ok(html.includes(totalRequired + ' <span class="of">/ ' + totalRequired + "</span>"));
+  for (const {plan: scopePlan, cases} of plan) {
+    assert.ok(markdown.includes("| `" + scopePlan.job.replace(/-/g, "\\-") + "` |"), scopePlan.job);
+    assert.equal(scopeOf(json, scopePlan.job).verified, cases.length);
+  }
+  assert.ok(json.guarantees.filter(item => !item.conditional).every(item => item.state === "Verified"));
+  // Guaranteeの分母は対象のものだけ。Conditional（対象外）は未確認として数えない。
+  const applicable = json.guarantees.filter(item => item.state !== "Not Applicable").length;
+  assert.ok(markdown.includes("Verified " + applicable + " / " + applicable + " · 対象外: E\\-01（Conditional）"));
+});
+
+test("I07-02 report from real gate job failure keeps validated scopes and diagnostic failure separate", t => {
+  const {gate, report, writeReport} = pipeline(t);
+  const unit = plan.find(scope => scope.plan.job === "product-unit")!;
+  writeReport("product-unit", [unit.cases[1].id]);
+  const needs = {...allSucceeded(), "product-unit": {result: "failure", outputs: {}}};
+  const decision = gate(needs);
+  assert.equal(decision.status, 1);
+  const {status, json, markdown} = report(decision.out, needs);
+  assert.equal(status, 0);
+  assert.equal(json!.gate.decision, "FAIL");
+  assert.equal(json!.failures.primary?.code, "JOB_NOT_SUCCESS");
+  assert.deepEqual(json!.failures.primary?.jobs, ["product-unit"]);
+  const failed = scopeOf(json!, "product-unit");
+  assert.equal(failed.evidence, "Unverified");
+  assert.equal(failed.observationSource, "diagnostic");
+  assert.equal(failed.observed.Failed, 1);
+  assert.equal(failed.verified, 0);
+  assert.equal(stateOf(json!, "U-01"), "Violation Observed");
+  // 失敗していないScopeは、Gateが検証済みとして扱う（このRun内での確認）。
+  for (const scope of json!.scopes.filter(item => item.job !== "product-unit")) assert.equal(scope.evidence, "Valid", scope.job);
+  assert.equal(json!.totals.verifiedItems, totalRequired - unit.cases.length);
+  assert.ok(markdown!.startsWith("## ❌ Quality Gate: FAIL\n"));
+  assert.ok(markdown!.indexOf("### 最初に確認すること") < markdown!.indexOf("<details><summary>検証済みのScope"));
+  // 最初に確認する問題を「ほかの問題」に重複して出さない。
+  assert.ok(!markdown!.includes("ほかの問題"));
+});
+
+test("I07-03 static failure with skipped dependents is shown as one causal chain", t => {
+  const {gate, report, writeReport, dirOf} = pipeline(t);
+  writeReport("static", ["STATIC-TYPECHECK"]);
+  // skipされたJobはArtifactを残さない。
+  for (const {plan: scopePlan} of plan) if (scopePlan.job !== "static") rmSync(dirOf(scopePlan.job), {recursive: true});
+  const needs = Object.fromEntries(plan.map(scope =>
+    [scope.plan.job, {result: scope.plan.job === "static" ? "failure" : "skipped", outputs: {}}]));
+  const {json, markdown} = report(gate(needs).out, needs);
+  assert.equal(json!.gate.decision, "FAIL");
+  assert.deepEqual(json!.failures.primary?.jobs[0], "static");
+  assert.deepEqual(json!.failures.chain?.steps, [
+    "static が Failure",
+    (plan.length - 1) + " Job が Skipped（workflow上 static に依存し、実行されていない）",
+    "必須Evidenceが揃わない（Evidence Valid 0 / " + plan.length + " Scope）",
+    "Quality Gate: FAIL",
+  ]);
+  // 8つの独立した不具合のようには見せない: 最初に確認するのは static 1つ。
+  assert.equal(json!.failures.items.filter(item => item.origin === "gate").length, 1);
+  // skipされたJobにArtifactがないのは結果であり、別の問題として数えない。
+  assert.equal(json!.failures.items.length, 1);
+  assert.equal(stateOf(json!, "S-01"), "Violation Observed");
+  assert.equal(json!.totals.verifiedItems, 0);
+  assert.ok(markdown!.includes("**観測された経過**"));
+});
+
+test("I07-04 missing artifact is shown as missing and nothing is verified", t => {
+  const {gate, report, dirOf, root} = pipeline(t);
+  renameSync(dirOf("http-port"), join(root, "removed"));
+  const {json} = report(gate().out);
+  assert.equal(json!.gate.decision, "FAIL");
+  assert.equal(json!.failures.primary?.code, "TRANSPORT_FAILED");
+  assert.equal(scopeOf(json!, "http-port").evidence, "Missing");
+  // 現行Gateは集合全体を拒否する。Reportingが一部Scopeを保証成立と判断しない。
+  assert.equal(json!.totals.evidenceScopes.Valid, 0);
+  assert.equal(json!.totals.verifiedItems, 0);
+  assert.ok(json!.guarantees.every(item => item.state === "Unverified" || item.state === "Not Applicable"));
+  assert.equal(json!.failures.chain?.steps[1], "http-port のArtifactを当該Attemptで観測できない");
+});
+
+test("I07-05 stale attempt evidence is not mixed into the current report", t => {
+  const {gate, report, dirOf, writeReport} = pipeline(t);
+  // 旧Attempt（1）のディレクトリに失敗した結果を置く。Reportは当該Attempt（2）のものだけを読む。
+  const unit = plan.find(scope => scope.plan.job === "product-unit")!;
+  cpSync(dirOf("product-unit"), dirOf("product-unit", "1"), {recursive: true});
+  writeReport("product-unit", [unit.cases[0].id]);
+  renameSync(dirOf("product-unit"), dirOf("product-unit") + "-tmp");
+  renameSync(dirOf("product-unit", "1"), dirOf("product-unit"));
+  renameSync(dirOf("product-unit") + "-tmp", dirOf("product-unit", "1"));
+  // 当該Attemptの名前に、識別情報が旧Attemptのrun.jsonを置く。
+  const identity = join(dirOf("gate-unit"), "run.json");
+  writeFileSync(identity, readFileSync(identity, "utf8").replace('"attempt": "2"', '"attempt": "1"'));
+  const {json} = report(gate().out);
+  assert.equal(json!.gate.decision, "FAIL");
+  const unitScope = scopeOf(json!, "product-unit");
+  assert.equal(unitScope.observed.Failed, 0);
+  assert.ok(json!.cases.filter(item => item.job === "product-unit").every(item => item.observation === "Passed" && !item.verified));
+  const stale = scopeOf(json!, "gate-unit");
+  assert.equal(stale.observationNote, "IDENTITY_NOT_CURRENT");
+  assert.equal(stale.observed["Not Observed"], stale.required);
+});
+
+test("I07-06 absent gate decision produces a report without PASS", t => {
+  const {report, root} = pipeline(t);
+  const empty = join(root, "no-gate-output");
+  mkdirSync(empty);
+  const {status, json, markdown, html} = report(empty);
+  assert.equal(status, 0);
+  assert.equal(json!.gate.decision, "UNAVAILABLE");
+  assert.equal(json!.gate.unavailableReason, "GATE_OUTPUT_MISSING");
+  assert.equal(json!.totals.verifiedItems, 0);
+  assert.ok(markdown!.startsWith("## ⚠️ Quality Gate: 判定未生成\n"));
+  assert.ok(!html!.includes("Quality Gate: PASS"));
+});
+
+test("I07-07 report write failure exits nonzero without touching gate files", t => {
+  const {gate, report, root} = pipeline(t);
+  const decision = gate();
+  const before = readFileSync(join(decision.out, "gate.json"));
+  const existing = join(root, "existing-output");
+  mkdirSync(existing);
+  writeFileSync(join(existing, "quality-report.json"), "previous");
+  const result = report(decision.out, allSucceeded(), existing);
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr, "QUALITY_REPORT_FAILED\n");
+  assert.equal(readFileSync(join(existing, "quality-report.json"), "utf8"), "previous");
+  const notDirectory = join(root, "not-a-directory");
+  writeFileSync(notDirectory, "file");
+  const run = spawnSync(process.execPath, ["--experimental-strip-types", "verification/report/cli.ts"], {
+    encoding: "utf8",
+    timeout: 30000,
+    env: {PATH: process.env.PATH ?? "", ...ctx, REPORT_GATE_OUTPUT: decision.out, REPORT_EVIDENCE_DIR: root, REPORT_OUTPUT: notDirectory},
+  });
+  assert.equal(run.status, 1);
+  assert.equal(run.stderr, "QUALITY_REPORT_FAILED\n");
+  assert.deepEqual(readFileSync(join(decision.out, "gate.json")), before);
+  assert.deepEqual(readdirSync(decision.out).sort(), ["gate.json", "summary.md"]);
+});
+
+test("I07-08 report CLI does not modify gate input or output", t => {
+  const {gate, report, input} = pipeline(t);
+  const digest = (dir: string) => {
+    const hash = createHash("sha256");
+    for (const entry of readdirSync(dir, {recursive: true, withFileTypes: true}).sort((a, b) =>
+      join(a.parentPath, a.name).localeCompare(join(b.parentPath, b.name)))) {
+      const path = join(entry.parentPath, entry.name);
+      hash.update(path);
+      if (entry.isFile()) hash.update(readFileSync(path));
+    }
+    return hash.digest("hex");
+  };
+  const first = gate();
+  const beforeInput = digest(input);
+  const beforeOutput = digest(first.out);
+  assert.equal(report(first.out).status, 0);
+  assert.equal(digest(input), beforeInput);
+  assert.equal(digest(first.out), beforeOutput);
+  // Report実行後にGateを再実行しても、判定は byte 単位で同じ（Reportingは判定に影響しない）。
+  const second = gate();
+  assert.deepEqual(readFileSync(join(second.out, "gate.json")), readFileSync(join(first.out, "gate.json")));
+});
+
+test("I07-09 actual repository plan and design documents produce consistent traceability", t => {
+  const {gate, input} = pipeline(t);
+  const decision = gate();
+  const report = generateReport({
+    source: "ci",
+    generatedAt: "2026-12-20T00:00:00Z",
+    execution,
+    readRepositoryFile: path => readFileSync(path),
+    evidenceDirectory: input,
+    gateOutputDirectory: decision.out,
+    needs: JSON.stringify(allSucceeded()),
+  });
+  // Manifestが参照するGuaranteeはすべて設計資料にあり、Conditional以外はすべて必須Caseを持つ。
+  const referenced = new Set(plan.flatMap(scope => scope.cases.flatMap(item => item.guarantees)));
+  const mapped = new Set(report.guarantees.map(item => item.id));
+  for (const id of referenced) assert.ok(mapped.has(id), id);
+  for (const item of report.guarantees) {
+    if (item.conditional) assert.equal(item.state, "Not Applicable", item.id);
+    else assert.ok(item.required > 0, item.id);
+    assert.ok(item.risks.every(risk => report.traceability.risks.some(entry => entry.id === risk)), item.id);
+    assert.ok(item.contracts.every(contract => report.traceability.contracts.some(entry => entry.id === contract)), item.id);
+  }
+  assert.ok(report.layers.some(layer => layer.testLayer === "E2E" && layer.conditional));
+  // Infrastructure Safety は Guarantee IDを作らずに別枠で表示する。
+  assert.deepEqual(report.nonGuaranteeScopes.map(item => item.job), ["safety"]);
+});
+
+test("I07-10 raw report content and secret markers never reach report outputs", t => {
+  const {gate, report, writeReport, dirOf} = pipeline(t);
+  const unit = plan.find(scope => scope.plan.job === "product-unit")!;
+  writeReport("product-unit", [unit.cases[0].id], "  error: 'synthetic-secret password=hunter2 postgres://user:pw@host/db'\n");
+  // 未知のTest名（Manifestにない名前）にも秘密値を入れる。
+  const tap = join(dirOf("product-unit"), "unit.tap");
+  writeFileSync(tap, readFileSync(tap, "utf8").replace("TAP version 13\n", "TAP version 13\n# Subtest: synthetic-secret extra\nnot ok 99 - synthetic-secret extra\n"));
+  const needs = {...allSucceeded(), "product-unit": {result: "failure", outputs: {}}};
+  const {json, markdown, html} = report(gate(needs).out, needs);
+  assert.equal(scopeOf(json!, "product-unit").observed.Failed, 1);
+  for (const output of [JSON.stringify(json), markdown!, html!]) {
+    assert.ok(!output.includes("synthetic-secret"));
+    assert.ok(!output.includes("hunter2"));
+    assert.ok(!output.includes("postgres://"));
+  }
+});

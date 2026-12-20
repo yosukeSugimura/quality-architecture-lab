@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: Phase 2 Complete (2026-12-16) / Phase 3 Complete / Phase 4 A/B Complete / C Complete / D Complete — Phase 4 Complete
+Status: Phase 2 Complete (2026-12-16) / Phase 3 Complete / Phase 4 Complete (2026-12-17) / Phase 5 — see [Phase 5](phase5.md)
 
 | Phase | Scope | Exit criteria | Status |
 | --- | --- | --- | --- |
@@ -8,7 +8,7 @@ Status: Phase 2 Complete (2026-12-16) / Phase 3 Complete / Phase 4 A/B Complete 
 | 2 | API・policy・repository・隔離DBの最小実装 | Contractに沿う実装、バージョン固定、ローカル起動・cleanup手順。認証境界とfixtureをレビュー | Complete — [Run #3 evidence](phase2-evidence.md) |
 | 3 | Static・Unit・Integration | Mappingを実テストへ接続、許可/拒否/副作用/越境を検証。実行Evidence記録。UI/E2E必要性を判断 | Complete — [M3 final evidence](phase3-m3.md) |
 | 4 | CI・Quality Gate・Evidence | 必須結果の成功と欠落/失敗/skipの停止を検証。runner/reportとgateの境界を確認。安全な権限とartifact | A/B Complete; C Complete — Run 50051188942, 141/141 ([C](phase4-c.md)); D Complete — ruleset enforced and observed ([D](phase4-d.md)) — [Phase 4 plan](phase4-plan.md) |
-| 5 | Portfolio連携 | READMEから設計・実装・CI Evidenceに到達。公開情報のレビュー。未保証を明示 | Not started |
+| 5 | Human-Centered Quality Observability + Portfolio連携 | Gateの判定を正本に、状態を区別したReport（Step Summary・HTML Dashboard・JSON）、Traceability、Failure Explorer、履歴。Reportingの自己検証（U-03 / I-07）。公開Snapshotのレビュー。未保証を明示 | [Phase 5](phase5.md) |
 
 ## Phase 1 review checklist
 
