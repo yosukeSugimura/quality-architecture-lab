@@ -188,7 +188,7 @@ test("U03-05 diagnostic observations are never counted as verified", () => {
   assert.deepEqual(allocateCells([148, 1, 23], 10), [8, 1, 1]);
   assert.deepEqual(allocateCells([172, 0, 0], 10), [10, 0, 0]);
   assert.deepEqual(allocateCells([0, 0, 6], 10), [0, 0, 10]);
-  assert.ok(markdown.includes("| `http-port` | Integration | 2 | 0 | ✅ 2（未検証） |"));
+  assert.ok(markdown.includes("| `http-port` | Integration | 2 | 0 | Passed 2（未検証） |"));
   assert.ok(!markdown.includes("✅ Passed（診断・未検証）"));
 });
 

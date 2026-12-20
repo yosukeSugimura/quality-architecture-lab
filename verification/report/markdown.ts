@@ -289,10 +289,12 @@ function timeline(report: QualityReport): string {
 // 例: "✅ 24" / "❌ 1 · ✅ 23（未検証）" / "❔ 15"
 function scopeResult(scope: ScopeReport): string {
   const order = ["Failed", "Cancelled", "Not Observed", "Skipped", "Todo", "Passed"] as const;
+  // Gateが検証していない観測の成功には ✅ を付けない（Caseの行と同じ規則。保証確認済みと見間違えないため）。
+  const diagnostic = scope.observationSource === "diagnostic";
   const parts = order
     .filter(state => scope.observed[state] > 0)
-    .map(state => observationLabels[state].icon + " " + scope.observed[state]);
-  return (parts.join(" · ") || "—") + (scope.observationSource === "diagnostic" ? "（未検証）" : "");
+    .map(state => (diagnostic && state === "Passed" ? "Passed" : observationLabels[state].icon) + " " + scope.observed[state]);
+  return (parts.join(" · ") || "—") + (diagnostic ? "（未検証）" : "");
 }
 
 function verificationSummary(report: QualityReport): string {
