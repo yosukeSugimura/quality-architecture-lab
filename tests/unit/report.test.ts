@@ -9,7 +9,7 @@ import type {ScopeObservation} from "../../verification/report/evidence.ts";
 import {collectorCodes, failureClassPriority, gateFailureGuide, guideFor} from "../../verification/report/failure-classes.ts";
 import {analyzeHistory} from "../../verification/report/history.ts";
 import {dashboardScript, escapeHtml, renderHtml} from "../../verification/report/html.ts";
-import {escapeHtmlText, escapeMarkdown, renderMarkdown} from "../../verification/report/markdown.ts";
+import {allocateCells, escapeHtmlText, escapeMarkdown, renderMarkdown} from "../../verification/report/markdown.ts";
 import {buildAiContext, renderAiContext, tryRenderAiContext} from "../../verification/report/ai-context.ts";
 import type {CaseObservation, QualityReport} from "../../verification/report/model.ts";
 import {observeTap} from "../../verification/report/tap-observation.ts";
@@ -184,6 +184,10 @@ test("U03-05 diagnostic observations are never counted as verified", () => {
   assert.ok(markdown.includes("| 5 | 5 | 0 | 0 | 0 | 0 | 0 | ✅ 1 / 1 Passed |"));
   // 視覚的な目安も保証確認済み（4 / 6）から作る。観測された成功（6件）で緑を増やさない。
   assert.ok(markdown.includes("🟩🟩🟩🟩🟩🟩🟩⬜⬜⬜ **4 / 6** 保証確認済み"));
+  // 少数の失敗や未確認が丸めで消えない（Phase 5.2 の検証用PRと同じ割合: 保証確認 148・失敗 1・未確認 23）。
+  assert.deepEqual(allocateCells([148, 1, 23], 10), [8, 1, 1]);
+  assert.deepEqual(allocateCells([172, 0, 0], 10), [10, 0, 0]);
+  assert.deepEqual(allocateCells([0, 0, 6], 10), [0, 0, 10]);
   assert.ok(markdown.includes("| `http-port` | Integration | 2 | 0 | ✅ 2（未検証） |"));
   assert.ok(!markdown.includes("✅ Passed（診断・未検証）"));
 });

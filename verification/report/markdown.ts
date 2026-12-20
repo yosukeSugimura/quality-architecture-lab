@@ -168,18 +168,34 @@ function overview(report: QualityReport): string {
 // 必ず件数と凡例を同じ行に書く。マスの数は表示のための丸めで、件数は QualityReport の値をそのまま書く。
 function verificationBar(report: QualityReport): string {
   const {totals} = report;
-  const cells = 10;
   const total = totals.requiredItems;
   const failed = totals.observed.Failed + totals.observed.Cancelled;
-  const share = (count: number) => total === 0 ? 0 : count === 0 ? 0 : Math.max(1, Math.round(count / total * cells));
-  let green = share(totals.verifiedItems);
-  let red = share(failed);
-  if (green + red > cells) green = cells - red;
-  if (totals.verifiedItems < total && green === cells) green = cells - 1;
-  red = Math.min(red, cells - green);
-  const bar = "🟩".repeat(green) + "🟥".repeat(red) + "⬜".repeat(cells - green - red);
+  // 保証確認済み・失敗を観測・それ以外の未確認、の3つに10マスを配る（失敗を観測したCaseは保証確認済みにならない）。
+  const [green, red, white] = allocateCells([totals.verifiedItems, failed, Math.max(0, total - totals.verifiedItems - failed)], 10);
+  const bar = "🟩".repeat(green) + "🟥".repeat(red) + "⬜".repeat(white);
   return bar + " **" + totals.verifiedItems + " / " + total + "** 保証確認済み"
     + (failed ? " · 失敗を観測 " + failed : "") + "（🟩 保証確認済み・🟥 失敗を観測・⬜ 未確認）";
+}
+
+// 件数を cells マスに配る（最大剰余法）。0件でない区分には必ず1マス以上を配り、少数の失敗や未確認が
+// 丸めで見えなくならないようにする。表示のための丸めで、件数そのものは横に書く。
+export function allocateCells(counts: number[], cells: number): number[] {
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  if (total === 0) return counts.map((_, index) => index === counts.length - 1 ? cells : 0);
+  const exact = counts.map(count => count / total * cells);
+  const result = exact.map((value, index) => counts[index] > 0 ? Math.max(1, Math.floor(value)) : 0);
+  // 合計が cells になるまで、剰余の大きい区分に足す（または、最も多い区分から引く）。
+  while (result.reduce((sum, value) => sum + value, 0) < cells) {
+    const index = exact.map((value, k) => ({k, remainder: counts[k] > 0 ? value - result[k] : -Infinity}))
+      .sort((left, right) => right.remainder - left.remainder)[0].k;
+    result[index] += 1;
+  }
+  while (result.reduce((sum, value) => sum + value, 0) > cells) {
+    const index = result.map((value, k) => ({k, value})).filter(item => item.value > 1)
+      .sort((left, right) => right.value - left.value)[0].k;
+    result[index] -= 1;
+  }
+  return result;
 }
 
 // Test Runner から観測した実行結果（Test Case と Static check を分ける）。保証確認済みとは別の数。
