@@ -445,6 +445,9 @@ footer{color:var(--ink-2);font-size:.8125rem;padding-bottom:2rem}
   section{padding:1rem}
   input[type=search],select{min-width:0;width:100%}
   .controls label{flex:1 1 100%}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+  .tile{padding:.6rem .7rem}
+  .tile-value{font-size:1.4rem}
   header h1{font-size:1rem}
   .notice{font-size:.8125rem;line-height:1.5}
   nav ul{font-size:.875rem;gap:.25rem .75rem}

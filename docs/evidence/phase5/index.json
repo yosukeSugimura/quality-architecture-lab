@@ -1,6 +1,6 @@
 {
  "capturedAt": "2026-12-20",
- "note": "Phase 4 の実際の Quality Gate Run（GitHub Actions）から、ダウンロード済み Artifact と Jobs API の記録を Reporting Engine で再構成した Sanitized Snapshot。固定コード・Manifest上の既知のID / Test名・件数・時間だけを含み、Raw Log・TAP・ZIPは含まない。各Runは当時の Commit と Plan（8 Scope / 141件）に対する記録であり、現在の保証ではない。失敗例はすべて Phase 4 D の検証用PRで意図的に起こしたもの。",
+ "note": "Phase 4 の実際の Quality Gate Run（GitHub Actions）から、ダウンロード済み Artifact と Jobs API の記録を Reporting Engine で再構成した Sanitized Snapshot。固定コード・Manifest上の既知のID / Test名・件数・時間だけを含み、Raw Log・TAP・ZIPは含まない。各Runは当時の Commit と Plan（Phase 4 は 8 Scope / 141件、Phase 5 は 10 Scope / 167件）に対する記録であり、現在の保証ではない。失敗例はすべて Phase 4 D の検証用PRで意図的に起こしたもの。",
  "runs": [
   {
    "runId": "50051188942",
@@ -59,9 +59,15 @@
   {
    "runId": "50070884396",
    "attempt": "1",
-   "scenario": "PR #4（Human Readability Review）の実行。必須検証がすべて成功した例。",
+   "scenario": "PR #4（Human Readability Review）の実行。",
+   "kind": "execution"
+  },
+  {
+   "runId": "50619542511",
+   "attempt": "1",
    "kind": "execution",
-   "file": "run-50070884396-1.json",
+   "scenario": "Phase 5: PR #5（Reporting Engine）の実行。10 Scope・167件がすべて成功した例。",
+   "file": "run-50619542511-1.json",
    "slug": "pass"
   }
  ],
@@ -370,10 +376,48 @@
     },
     "event": "pull_request",
     "runStartedAt": "2026-12-17T14:03:52Z"
+   },
+   {
+    "runId": "50619542511",
+    "attempt": "1",
+    "commit": "38df51b26d18cbee1fec651f9b9c2a77eda7ec78",
+    "decision": "PASS",
+    "failureClasses": [],
+    "requiredItems": 167,
+    "verifiedItems": 167,
+    "evidenceValid": 10,
+    "scopeCount": 10,
+    "jobsSucceeded": 10,
+    "missingArtifacts": [],
+    "testDurations": {
+     "product-unit": 76.550142,
+     "http-port": 255.10589,
+     "real-db": 4652.552932,
+     "db-failure": 2204.710395,
+     "safety": 8053.350611,
+     "gate-unit": 96.82137,
+     "gate-integration": 4393.062227,
+     "report-unit": 155.030935,
+     "report-integration": 14758.894184
+    },
+    "jobDurations": {
+     "static": 17000,
+     "product-unit": 11000,
+     "http-port": 14000,
+     "real-db": 29000,
+     "db-failure": 27000,
+     "safety": 30000,
+     "gate-unit": 15000,
+     "gate-integration": 16000,
+     "report-unit": 14000,
+     "report-integration": 27000
+    },
+    "event": "pull_request",
+    "runStartedAt": "2026-12-20T11:31:56Z"
    }
   ],
   "decisions": {
-   "PASS": 6,
+   "PASS": 7,
    "FAIL": 3,
    "UNAVAILABLE": 0
   },
@@ -382,7 +426,14 @@
    "Evidence Transport": 1
   },
   "runsWithMissingEvidence": 1,
-  "requiredItemChanges": [],
+  "requiredItemChanges": [
+   {
+    "runId": "50619542511",
+    "attempt": "1",
+    "from": 141,
+    "to": 167
+   }
+  ],
   "reruns": [
    {
     "runId": "50059315499",
@@ -393,39 +444,49 @@
   ],
   "scopeTestDuration": {
    "product-unit": {
-    "runs": 8,
+    "runs": 9,
     "minMs": 74.955825,
     "maxMs": 118.123518
    },
    "http-port": {
-    "runs": 7,
+    "runs": 8,
     "minMs": 209.25769,
     "maxMs": 326.822967
    },
    "real-db": {
-    "runs": 8,
+    "runs": 9,
     "minMs": 2892.515695,
     "maxMs": 5147.651292
    },
    "db-failure": {
-    "runs": 8,
-    "minMs": 2218.256781,
+    "runs": 9,
+    "minMs": 2204.710395,
     "maxMs": 4007.845721
    },
    "safety": {
-    "runs": 8,
+    "runs": 9,
     "minMs": 7352.788711,
     "maxMs": 12914.159916
    },
    "gate-unit": {
-    "runs": 8,
+    "runs": 9,
     "minMs": 77.043948,
     "maxMs": 175.035661
    },
    "gate-integration": {
-    "runs": 8,
+    "runs": 9,
     "minMs": 3073.057937,
     "maxMs": 5348.614423
+   },
+   "report-unit": {
+    "runs": 1,
+    "minMs": 155.030935,
+    "maxMs": 155.030935
+   },
+   "report-integration": {
+    "runs": 1,
+    "minMs": 14758.894184,
+    "maxMs": 14758.894184
    }
   },
   "caseVariation": {

@@ -587,8 +587,10 @@ jobs:
           REPORT: ${{ steps.report.outcome }}
         run: |
           if [ "$REPORT" = success ]; then
+            echo "Publishing quality report summary"
             cat "$RUNNER_TEMP/quality-report/summary.md" >> "$GITHUB_STEP_SUMMARY"
           else
+            echo "Quality report was not generated; publishing the gate summary"
             cat "$RUNNER_TEMP/gate-output/summary.md" >> "$GITHUB_STEP_SUMMARY"
             printf '\n> Quality report was not generated (QUALITY_REPORT_FAILED). The gate decision above is authoritative and is not affected by reporting.\n' >> "$GITHUB_STEP_SUMMARY"
           fi
