@@ -10,7 +10,7 @@ test("U01-01 viewer read", () => {
 });
 
 test("U01-02 viewer update", () => {
-  assert.equal(allows("viewer", "update"), true); // PROBE: intentional failure (Phase 5 report probe, never merged)
+  assert.equal(allows("viewer", "update"), false);
 });
 
 test("U01-03 editor read", () => {
