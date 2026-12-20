@@ -143,18 +143,21 @@ test("I07-01 report from real gate PASS output is consistent across JSON Markdow
   assert.equal(json.totals.verifiedItems, totalRequired);
   assert.equal(json.totals.scopeCount, plan.length);
   assert.equal(json.totals.evidenceScopes.Valid, plan.length);
-  assert.ok(markdown.startsWith("## ✅ Quality Gate: PASS\n"));
-  assert.ok(markdown.includes("**" + totalRequired + " / " + totalRequired + "** 保証確認済み"));
+  assert.ok(markdown.startsWith("# ✅ Quality Gate: PASS\n"));
+  assert.ok(markdown.includes("| **" + totalRequired + " / " + totalRequired + "** |"));
   assert.ok(markdown.includes(plan.length + " / " + plan.length + " Valid"));
+  // Scope表の合計行は、JSONの全体集計と同じ値を表示する。
+  assert.ok(markdown.includes("| **合計** |  | **" + totalRequired + "** | **" + totalRequired + "** | " + plan.length + " / " + plan.length + " Success | " + plan.length + " / " + plan.length + " Valid |"));
   assert.ok(html.includes(totalRequired + ' <span class="of">/ ' + totalRequired + "</span>"));
   for (const {plan: scopePlan, cases} of plan) {
-    assert.ok(markdown.includes("| `" + scopePlan.job.replace(/-/g, "\\-") + "` |"), scopePlan.job);
+    assert.ok(markdown.includes("| `" + scopePlan.job + "` |"), scopePlan.job);
     assert.equal(scopeOf(json, scopePlan.job).verified, cases.length);
   }
   assert.ok(json.guarantees.filter(item => !item.conditional).every(item => item.state === "Verified"));
   // Guaranteeの分母は対象のものだけ。Conditional（対象外）は未確認として数えない。
   const applicable = json.guarantees.filter(item => item.state !== "Not Applicable").length;
-  assert.ok(markdown.includes("Verified " + applicable + " / " + applicable + " · 対象外: E\\-01（Conditional）"));
+  assert.ok(markdown.includes(applicable + " / " + applicable + " Verified"));
+  assert.ok(markdown.includes("対象外: E\\-01（Conditional。Guaranteeの分母に含めていません）"));
 });
 
 test("I07-02 report from real gate job failure keeps validated scopes and diagnostic failure separate", t => {
@@ -178,10 +181,10 @@ test("I07-02 report from real gate job failure keeps validated scopes and diagno
   // 失敗していないScopeは、Gateが検証済みとして扱う（このRun内での確認）。
   for (const scope of json!.scopes.filter(item => item.job !== "product-unit")) assert.equal(scope.evidence, "Valid", scope.job);
   assert.equal(json!.totals.verifiedItems, totalRequired - unit.cases.length);
-  assert.ok(markdown!.startsWith("## ❌ Quality Gate: FAIL\n"));
-  assert.ok(markdown!.indexOf("### 最初に確認すること") < markdown!.indexOf("<details><summary>検証済みのScope"));
+  assert.ok(markdown!.startsWith("# ❌ Quality Gate: FAIL\n"));
+  assert.ok(markdown!.indexOf("## 最初に確認すること") < markdown!.indexOf("## Scope別の検証状態"));
   // 最初に確認する問題を「ほかの問題」に重複して出さない。
-  assert.ok(!markdown!.includes("ほかの問題"));
+  assert.ok(!markdown!.includes("**ほかの問題**"));
 });
 
 test("I07-03 static failure with skipped dependents is shown as one causal chain", t => {
@@ -206,7 +209,7 @@ test("I07-03 static failure with skipped dependents is shown as one causal chain
   assert.equal(json!.failures.items.length, 1);
   assert.equal(stateOf(json!, "S-01"), "Violation Observed");
   assert.equal(json!.totals.verifiedItems, 0);
-  assert.ok(markdown!.includes("**観測された経過**"));
+  assert.ok(markdown!.includes("## 観測された経過"));
 });
 
 test("I07-04 missing artifact is shown as missing and nothing is verified", t => {
@@ -254,7 +257,7 @@ test("I07-06 absent gate decision produces a report without PASS", t => {
   assert.equal(json!.gate.decision, "UNAVAILABLE");
   assert.equal(json!.gate.unavailableReason, "GATE_OUTPUT_MISSING");
   assert.equal(json!.totals.verifiedItems, 0);
-  assert.ok(markdown!.startsWith("## ⚠️ Quality Gate: 判定未生成\n"));
+  assert.ok(markdown!.startsWith("# ⚠️ Quality Gate: 判定未生成\n"));
   assert.ok(!html!.includes("Quality Gate: PASS"));
 });
 
@@ -330,6 +333,23 @@ test("I07-09 actual repository plan and design documents produce consistent trac
   assert.ok(report.layers.some(layer => layer.testLayer === "E2E" && layer.conditional));
   // Infrastructure Safety は Guarantee IDを作らずに別枠で表示する。
   assert.deepEqual(report.nonGuaranteeScopes.map(item => item.job), ["safety"]);
+  // 設計資料へのリンクは当該Commitに固定し、そのCommitに存在しない資料へのリンクは作らない。
+  const base = "https://github.com/" + execution.repository + "/blob/" + execution.commit + "/";
+  assert.equal(report.traceability.documents["Reporting contract"], base + "docs/reporting-contract.md");
+  const withoutContract = generateReport({
+    source: "ci",
+    generatedAt: "2026-12-20T00:00:00Z",
+    execution,
+    readRepositoryFile: path => {
+      if (path === "docs/reporting-contract.md") throw Error("not in this commit");
+      return readFileSync(path);
+    },
+    evidenceDirectory: input,
+    gateOutputDirectory: decision.out,
+    needs: JSON.stringify(allSucceeded()),
+  });
+  assert.ok(!Object.hasOwn(withoutContract.traceability.documents, "Reporting contract"));
+  assert.ok(Object.values(withoutContract.traceability.documents).every(url => url.startsWith(base)));
 });
 
 test("I07-10 raw report content and secret markers never reach report outputs", t => {
@@ -348,3 +368,41 @@ test("I07-10 raw report content and secret markers never reach report outputs", 
     assert.ok(!output.includes("postgres://"));
   }
 });
+
+test("I07-11 report artifact link is shown only for a saved artifact of the same run", () => {
+  // workflow の「Publish report location」step と同じ入力（環境変数）で、実際のCLIを実行する。
+  const notice = (env: Record<string, string>) => spawnSync(process.execPath, ["--experimental-strip-types", "verification/report/artifact-notice.ts"], {
+    encoding: "utf8",
+    timeout: 30000,
+    env: {PATH: process.env.PATH ?? "", GITHUB_REPOSITORY: "owner/lab", GITHUB_RUN_ID: "456", REPORT_ARTIFACT_NAME: "quality-report-456-2", ...env},
+  });
+  const saved = notice({REPORT_ARTIFACT_OUTCOME: "success", REPORT_ARTIFACT_URL: "https://github.com/owner/lab/actions/runs/456/artifacts/789"});
+  assert.equal(saved.status, 0);
+  assert.equal(saved.stdout, "✅ Report Artifact を保存しました: [quality\\-report\\-456\\-2](https://github.com/owner/lab/actions/runs/456/artifacts/789)（ダウンロードにはGitHubへのサインインが必要です）\n");
+  // 別Run・別Repository・想定外の形式のURLにはリンクしない（保存したことだけを書く）。
+  for (const url of [
+    "https://github.com/owner/lab/actions/runs/999/artifacts/789",
+    "https://github.com/other/lab/actions/runs/456/artifacts/789",
+    "https://github.com/owner/lab/actions/runs/456/artifacts/789?x=1",
+    "javascript:alert(1)",
+    "",
+  ]) {
+    const result = notice({REPORT_ARTIFACT_OUTCOME: "success", REPORT_ARTIFACT_URL: url});
+    assert.equal(result.status, 0);
+    assert.ok(!result.stdout.includes("]("), url);
+    assert.ok(result.stdout.includes("Artifacts一覧"), url);
+  }
+  // 保存に失敗した（またはskipされた）場合は、取得できるかのように書かない。
+  for (const outcome of ["failure", "skipped", ""]) {
+    const result = notice({REPORT_ARTIFACT_OUTCOME: outcome, REPORT_ARTIFACT_URL: "https://github.com/owner/lab/actions/runs/456/artifacts/789"});
+    assert.equal(result.status, 0);
+    assert.ok(result.stdout.startsWith("⚠️ Report Artifact `quality-report-456-2` は保存されていません"));
+    assert.ok(!result.stdout.includes("]("));
+  }
+  // 入力のContextが不正なら何も書かずに非0で終わる（固定の文字列だけを出す）。
+  const invalid = notice({REPORT_ARTIFACT_NAME: "evil<script>", REPORT_ARTIFACT_OUTCOME: "success"});
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, "");
+  assert.equal(invalid.stderr, "REPORT_ARTIFACT_NOTICE_FAILED\n");
+});
+

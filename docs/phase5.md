@@ -174,3 +174,130 @@ Phase 4 Dと同じ方法で、Mergeしない検証用PR [#6](https://github.com/
 - Browser Checkはローカルのツールで、必須Gateには含まない。Chromeの更新で結果が変わる可能性がある。
 - Flaky分析に使えるデータがない（上記）。
 - Phase 4と同じく、PRがworkflow・Manifest・Gate・Reportingを書き換えることへの真正性保証はない（Reviewで担保する）。
+
+---
+
+# Phase 5.1 — GitHub Actions Native Reporting
+
+Status: 実装・検証済み（2026-12-20）。PR [#7](https://github.com/yosukeSugimura/quality-architecture-lab/pull/7)。Contractは [Reporting contract — Step Summary](reporting-contract.md#step-summaryphase-51)。
+
+## 目的
+
+GitHub Actions の Run を開くだけで、品質状態を理解し、失敗時の調査を始められるようにする。HTML Dashboard のダウンロードは、詳細な検索・絞り込みが必要なときだけにする。Reporting Engine は作り直さず、Formatter（[markdown.ts](../verification/report/markdown.ts)）と閲覧の導線を変えた。合否・集計・Guarantee状態・Failure分類・因果は、これまでどおり build.ts の `QualityReport` から取る。
+
+## 調査で分かったこと
+
+| 項目 | 確認結果 | 対応 |
+| --- | --- | --- |
+| Job Summary の仕様（GitHub公式資料） | GFM。1 step あたり 1MiB まで（超えるとSummaryのuploadが失敗し、注釈が付く。step・Jobの結果は変わらない）。1 Job に表示される step summary は20まで。`<details>` / `<summary>`（`open` 属性）で折りたたみ | 予算 900KiB と、超えた場合の段階的な省略を実装 |
+| 匿名での閲覧 | 公開Repositoryでも、サインインしていない閲覧者には Job Summary が表示されなかった（Runページ自体は HTTP 200 で表示。スクロールしても読み込まれない） | 実際のGitHub UIのスクリーンショットはこの環境では取得できない。READMEにサインインが必要なことを記載 |
+| Phase 5 の Summary の不具合 | コードスパンの中にMarkdownのバックスラッシュエスケープを入れていたため、`product\-unit` のように `\` がそのまま表示されていた。Phase 5 の実際の summary.md をGitHubのMarkdown APIで描画すると、23か所 | コードスパンでは escapeMarkdown を使わない。U03-12 に回帰確認を追加 |
+| Artifactへのリンク | pinned の `upload-artifact`（`ea165f8`）は `artifact-url` を出力する（保存に失敗すると空）。summary.md は保存の前に作られるため、Phase 5 では保存前に「Artifactをダウンロードしてください」と書いていた | 保存stepの後の「Publish report location」stepで、保存できた場合だけリンクする。権限は増やさない |
+| 既にあった機能 | Overview、最初に確認すること、観測された経過、問題のあるScope、確認できていないGuarantee、未確認Case（60件まで）、Merge文 | 再利用。並べ方と開閉を変えた |
+| 足りなかった機能 | 全Scopeの表（合計行）、Test Layer別、Scope別のCase結果、判定の根拠（Gateが確認する項目）、Commitに固定した資料へのリンク、大きさの上限への対応 | 追加 |
+| Phase 5 Nit 1 | Phase 4 のSnapshotに、当時のCommitになかった `docs/reporting-contract.md` へのリンクがあった。原因: リンク一覧を固定で作っていた | Commitに存在する資料だけにリンクする（I07-09） |
+| Phase 5 Nit 2 | 正常系Snapshotの「Report生成」時刻がRun開始より前だった。原因: `snapshot.ts build` の引数に手入力した固定値（`2026-12-20T11:30:00Z`）を使っていた | 引数をやめ、Snapshotを実際に作成した時刻を入れる。表示名を「Snapshot作成」にした |
+
+## Before / After
+
+| | Phase 5（Before） | Phase 5.1（After） |
+| --- | --- | --- |
+| 先頭 | 判定・判断材料の表 | 判定と4つの数（必須検証・Evidence・Guarantee・Job）。FAILでは内訳を別に |
+| Scope | PASSでは折りたたみ。FAILでは問題のあるScopeだけ表示 | 全Scopeの表を常に表示（合計行つき）。FAILでは問題のあるScopeが先で、Case観測とGate診断の列を追加 |
+| Case | FAILで未確認のCaseを60件まで（1つの表） | Scopeごとに折りたたみ。失敗・cancelを観測したScopeだけ開き、失敗したCaseを先に、残りは閉じた入れ子 |
+| Guarantee | PASSは折りたたみ、FAILは未確認だけの表 | 1つの Guarantee Matrix（確認できていないものが先、対象外は最後）。問題があれば開く |
+| 根拠 | Commit・Run・Runtimeの1行 | Evidence Details（識別情報・Gate判定・Runtime・Scope別の Gateが確認する項目） |
+| Artifact | 保存前に「ダウンロードしてください」と案内 | 保存できた場合だけ、当該RunのArtifactへリンク。できなければ「保存されていません」 |
+| 表示の不具合 | コードスパンに `\` が見える（23か所） | 0か所（GitHubのMarkdown APIで描画して確認） |
+| 折りたたみ要素 | 2 | PASS 14（開くのは0）。FAILは問題に関係するものだけ開く |
+
+PASS の折りたたみを開かない場合、表示されるのは判定、4つの数、Scope表（10行と合計行）、5つの折りたたみ見出し、詳細レポートだけ。
+
+## 新規Contractと必須検証
+
+| Case | 守ること |
+| --- | --- |
+| U03-17 | PASS / FAIL / 判定未生成のそれぞれで、Sectionの順序と開閉が判断順序に従う。問題のあるScopeが先。最初の問題を重複して出さない。skipされたScopeは閉じたまま |
+| U03-18 | 出力は必ず予算以内。予算を超えたら判定と件数を残して個別結果を減らし、省略した件数と完全なReportの場所を書く。個別結果を全部省いても超える場合は Minimal Summary、それも超える場合は固定の最小表示に切り詰める。長い値は切り詰める |
+| I07-11 | 実際の artifact-notice CLI が、保存できた当該Repository・当該RunのArtifactにだけリンクし、保存できなかった場合は取得できるかのように書かない |
+
+既存のCaseも更新した: U03-05（診断観測の成功に ✅ を付けない）、U03-10（JSONから読み直しても最初の問題を重複させない）、U03-12（コードスパンと `<summary>` のEscape、出力に現れるHTMLタグの範囲）、I07-01 / 02 / 03 / 06（新しい構造）、I07-09（Commitに存在しない資料へのリンクを作らない）。
+
+必須項目は 167 → 170（report-unit 18、report-integration 11）。既存の167項目は変えていない（Manifestの差分は追加だけ）。
+
+### Mutation check
+
+| 入れた欠陥 | 失敗したCase |
+| --- | --- |
+| 問題のあるScopeをすべて開く | U03-17 |
+| 大きさの予算を無視する | U03-18 |
+| 別RunのArtifact URLにもリンクする | I07-11 |
+| 保存に失敗してもArtifactがあると書く | I07-11 |
+| Commitに存在しない資料にもリンクする | I07-09 |
+| PASSでも Guarantee Matrix を開く | U03-17 |
+| コードスパン内の縦棒を処理しない | U03-12 |
+| 問題のあるScopeを先に並べない | U03-17 |
+| コードスパンに escapeMarkdown を使う（Phase 5 の実装） | U03-12, U03-17 |
+| 個別結果を全部省いても予算を超えるのに、そのまま返す（レビュー指摘前の実装） | U03-18 |
+| Minimal Summary の大きさを確認しない | U03-18 |
+| 最小表示を予算以内に切り詰めない | U03-18 |
+| Minimal Summary の一覧（対象Scope・Case）に上限を設けない | U03-18 |
+| Minimal Summary で省略を明示しない | U03-18 |
+
+## 検証結果
+
+### ローカル（Node v22.24.0）
+
+typecheck exit 0。product unit 24/24、HTTP port 15/15、gate unit 18/18、gate integration 28/28、report unit 18/18、report integration 11/11（fail / cancelled / skipped / todo 0）。actionlint 問題なし。`npm audit` 0件。Lockfile と Runtime は変更なし。
+
+### CI — Run [50627456891](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50627456891)（PR #7、Attempt 1）
+
+Identity は merge commit `281811f`（親は main `34d9817` と PR head `d0e10c5`）。10の検証Jobと quality-gate がすべて success。quality-gate Jobでは Evaluate・Build quality report・Publish bounded summary・Retain gate decision・Retain quality report・Publish report location・Enforce gate outcome がすべて success。
+
+- 12個の Artifact のSHA-256が GitHub の digest と一致した。
+- 別のPythonスクリプトで、10 Scope の識別情報・Manifest・exit・TAPを照合した。独立に数えて **170 / 170**。quality-report.json（PASS、170 / 170、Scope別の件数、170個のCase ID）と一致した。
+- ダウンロードしたArtifactで、tested commit の ci.ts gate と report/cli.ts をローカルで再実行した。gate.json・Gateの summary.md・quality-report.json・summary.md・dashboard.html が、CIの出力と byte単位で一致した。
+- 「Publish report location」がJobログに出した1行は、当該RunのArtifact（`/actions/runs/50627456891/artifacts/17366199515`）へのリンクだった。
+
+記録: [evidence/phase5/ci-run-50627456891.json](evidence/phase5/ci-run-50627456891.json)
+
+### GitHubでの表示の確認
+
+| 対象 | 確認方法 | 結果 |
+| --- | --- | --- |
+| PASS（Run 50627456891） | 実際の summary.md と、ログに出た追記の1行を、GitHub の Markdown API（GFM）で描画 | 表15・折りたたみ14（開いているのは0）・表として読めない行0・`\` の見え残り0・Artifactリンクあり |
+| FAIL（検証用PR [#8](https://github.com/yosukeSugimura/quality-architecture-lab/pull/8)、Run [50627111447](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50627111447)） | U01-02 を意図的に失敗させ（Mergeせず Close・branch削除）、同じ方法で描画 | quality-gate failure。先頭は `❌ Quality Gate: FAIL`、最初に確認することは `JOB_NOT_SUCCESS`・`product-unit`（Failure）・`U01-02`。146 / 170。表17・折りたたみ16（開いているのは問題に関係する4）・`\` の見え残り0・Artifactリンクあり |
+| Before（Phase 5、Run 50619542511） | 同じ方法で描画 | 表3・折りたたみ2・`\` の見え残り23（コードスパン） |
+| Phase 4 の失敗Run 3件（Snapshot） | 同じ方法で描画 | Static失敗・Artifact欠落・テスト失敗のいずれも、表として読めない行0・`\` の見え残り0。開いている折りたたみは4・2・6 |
+
+**実際のGitHub Actions画面での表示は、この環境からは確認できていない。** Job Summary はサインインしていない閲覧者には表示されず、この環境にはサインインしたブラウザがないため。上の結果は、GitHub自身のMarkdownレンダラー（Markdown API）による描画で確認したもの。Actions画面での最終確認は、PRの説明に書いた手順で行う。
+
+スクリーンショット（GitHub Markdown API で描画し、GitHubの公開Markdown CSSで表示したもの。Actions画面そのものではない）:
+[Before PASS](evidence/phase5/screenshots/phase5-1-before-pass-summary-desktop.png) ・ [After PASS desktop](evidence/phase5/screenshots/phase5-1-after-pass-summary-desktop.png) ・ [After PASS mobile](evidence/phase5/screenshots/phase5-1-after-pass-summary-mobile.png) ・ [After FAIL desktop](evidence/phase5/screenshots/phase5-1-after-fail-summary-desktop.png)
+
+### Report生成失敗時の Fallback
+
+workflow の Fallback（Report生成に失敗したら Gate の summary.md を表示し、Merge条件にしない）は変えていない。追加した「Publish report location」は Report の生成に成功した場合だけ動き、`continue-on-error` で、Enforce gate outcome の判定対象にも入れていない。Fallback の実GitHubでの確認は Phase 5 の検証用PR #6（Run 50620203122）で済んでいるため、同じ負の検証は繰り返していない。
+
+### Snapshotの修正（Phase 5 Nit）
+
+`docs/evidence/phase5/run-*.json` を、同じダウンロード済みArtifactから再生成した。フィールド単位の差分で、変わったのは次の3点だけであることを確認した。Phase 4 の3 Runから当時存在しなかった資料へのリンクを削除。`generatedAt` を手入力の固定値から実際の作成時刻に変更。`gateChecks` を追加。Gate判定・件数・状態・識別情報は変わっていない。変更の記録は [index.json](evidence/phase5/index.json) の `corrections` にあり、以前の版は `git show 34d9817:docs/evidence/phase5/<file>` で読める。ポートフォリオの Dashboard は、別のPR（yosukeSugimura/portfolio#2、未Merge）で同じ内容に更新する。
+
+## レビュー指摘への対応（Summaryサイズ上限の最終保証）
+
+レビューで、個別の検証結果をすべて省略しても予算を超える場合に、`renderMarkdown` が予算を超えたMarkdownを返す経路があると指摘された（Should fix）。Scope表・Guarantee Matrix・Diagnostics の大きさは Scope 数や Guarantee 数に比例するため、個別結果を省いても収まらないことがある。
+
+- `renderMarkdown` の出力を必ず予算以内にした。縮退は「個別結果を減らす → Minimal Summary → 固定の最小表示（予算以内に切り詰め）」の順（[Reporting contract](reporting-contract.md#step-summaryphase-51)）。
+- Minimal Summary には、判定、必須件数、最初に確認すること、省略の明示、詳細レポートへの参照を出す。値は `QualityReport` から取るだけで、判定や集計を作らない。
+- U03-18 を強化した（Test Caseは追加していない）。2,500 Scope の FAIL Report で、通常の表示から個別結果を除いても 64KiB を超えることを前提として確認した。そのうえで次を確認する。
+  - Minimal Summary が予算以内で、判定・件数・最初に確認すること・省略の明示・詳細レポートを含み、一覧が「ほか 90 件」に縮むこと
+  - 400 / 60 バイトの予算では最小表示が予算以内で、判定が FAIL のまま（PASS にならない）であること
+- 実際の検証用PR（Run 50627111447）の Report で Minimal Summary を作り、GitHub の Markdown API で描画した。見出し3つ（判定・最初に確認すること・詳細レポート）で、`\` の見え残りは0。
+- Gate の判定、Report生成失敗時の Fallback、workflow、依存関係、権限は変えていない。
+
+## 残る制約
+
+- Job Summary はサインインした閲覧者にしか表示されない（観測）。この環境からは実際のGitHub UIを撮影できないため、表示はGitHubのMarkdown APIによる描画で確認した。実際のActions画面での確認は、PRの説明に書いた手順で行う。
+- CIのSummaryには、Job所要時間とJobログへの直接リンクがない（`needs` に含まれず、取得には権限の拡大が必要）。
+- Artifactのリンクは、ダウンロードにGitHubへのサインインが必要（upload-artifact の仕様）。
+- HTML Dashboard は変えていない（時刻の表示名だけ変更）。Actions上では描画されないため、ダウンロードして開く。

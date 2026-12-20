@@ -11,7 +11,8 @@
 // PRのmerge commit（GITHUB_SHA）であり、その親に head_sha が含まれることを git で確認する。
 //
 // 使い方:
-//   build   <artifacts-dir> <run.json> <jobs.json> <identity-commit> <generated-at>  > run-<id>-<attempt>.json
+//   build   <artifacts-dir> <run.json> <jobs.json> <identity-commit>  > run-<id>-<attempt>.json
+//           generatedAt にはSnapshotを作成した実際の時刻を入れる（推測した時刻や手入力の値は使わない）。
 //   history <report.json>...                                                      > history.json
 //   render  <docs/evidence/phase5/index.json> <output-dir>     （公開用のHTML Dashboardを書く）
 // build / history はダウンロード済みArtifactを使うため、Artifactの保持期間（7日）内にだけ実行できる。
@@ -135,8 +136,9 @@ export function renderSnapshots(indexPath: string, outputDirectory: string): str
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [mode, ...args] = process.argv.slice(2);
-  if (mode === "build" && args.length === 5) {
-    const [artifacts, runPath, jobsPath, commit, generatedAt] = args;
+  if (mode === "build" && args.length === 4) {
+    const [artifacts, runPath, jobsPath, commit] = args;
+    const generatedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
     const run: ApiRun = JSON.parse(readFileSync(runPath, "utf8"));
     const jobs: ApiJob[] = JSON.parse(readFileSync(jobsPath, "utf8")).jobs;
     process.stdout.write(JSON.stringify(buildSnapshot(artifacts, run, jobs, commit, generatedAt)) + "\n");

@@ -261,6 +261,36 @@
       "required": true,
       "source": "tests/integration/report.test.ts",
       "testName": "I07-10 raw report content and secret markers never reach report outputs"
+    },
+    {
+      "id": "U03-17",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-17 step summary follows the decision order and discloses details progressively"
+    },
+    {
+      "id": "U03-18",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-18 step summary stays within the size budget and states what it omitted"
+    },
+    {
+      "id": "I07-11",
+      "guarantees": [
+        "I-07"
+      ],
+      "layer": "report-integration",
+      "required": true,
+      "source": "tests/integration/report.test.ts",
+      "testName": "I07-11 report artifact link is shown only for a saved artifact of the same run"
     }
   ]
 }

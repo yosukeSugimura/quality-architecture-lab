@@ -99,7 +99,8 @@ function overview(report: QualityReport): string {
     ["Run / Attempt", (runUrl ? link(runUrl, execution.runId) : h(execution.runId)) + " / " + h(execution.attempt)],
     ...(execution.event ? [["Event", h(execution.event) + (execution.ref ? " · " + h(execution.ref) : "")]] : []),
     ...(execution.runStartedAt ? [["Run開始", h(execution.runStartedAt)]] : []),
-    ["Report生成", h(report.generatedAt) + "（" + (report.source === "ci" ? "CI" : "Snapshot") + "）"],
+    // CIでは Report を生成した時刻、Snapshotでは Snapshot を作成した時刻（Runの時刻ではない）。
+    [report.source === "ci" ? "Report生成（CI）" : "Snapshot作成", h(report.generatedAt)],
     ...(runtime.node ? [["Node", h(runtime.node)]] : []),
     ...(runtime.postgresServerVersion ? [["PostgreSQL", "server_version_num " + h(runtime.postgresServerVersion)]] : []),
   ].map(([key, value]) => "<div><dt>" + h(key) + "</dt><dd>" + value + "</dd></div>").join("");

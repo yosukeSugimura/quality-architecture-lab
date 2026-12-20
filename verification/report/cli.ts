@@ -74,15 +74,21 @@ export function parseJobDependencies(workflow: string): Record<string, string[]>
   return Object.keys(dependencies).length ? dependencies : undefined;
 }
 
-export function documentLinks(execution: ExecutionContext): Record<string, string> {
+const linkedDocuments: Record<string, string> = {
+  "Guarantee mapping": traceDocuments.mapping,
+  "Risk analysis": traceDocuments.risks,
+  "Product Contract": traceDocuments.productContract,
+  "Test strategy": traceDocuments.testStrategy,
+  "Reporting contract": "docs/reporting-contract.md",
+};
+
+// 設計資料へのリンクは、検証対象のCommitに固定する。そのCommitに存在しない資料へのリンクは作らない
+// （例: Phase 4 のCommitには reporting-contract.md がない）。存在確認は readRepositoryFile で行う。
+export function documentLinks(execution: ExecutionContext, exists: (path: string) => boolean): Record<string, string> {
   const base = "https://github.com/" + execution.repository + "/blob/" + execution.commit + "/";
-  return {
-    "Guarantee mapping": base + traceDocuments.mapping,
-    "Risk analysis": base + traceDocuments.risks,
-    "Product Contract": base + traceDocuments.productContract,
-    "Test strategy": base + traceDocuments.testStrategy,
-    "Reporting contract": base + "docs/reporting-contract.md",
-  };
+  return Object.fromEntries(Object.entries(linkedDocuments)
+    .filter(([, path]) => exists(path))
+    .map(([name, path]) => [name, base + path]));
 }
 
 export function validExecution(execution: ExecutionContext): boolean {
@@ -146,7 +152,14 @@ export function generateReport(input: GenerateInput): QualityReport {
     jobs: input.jobs ?? jobsFromNeeds(input.needs, jobNames),
     observations,
     ...(jobDependencies ? {jobDependencies} : {}),
-    documents: documentLinks(input.execution),
+    documents: documentLinks(input.execution, path => {
+      try {
+        input.readRepositoryFile(path);
+        return true;
+      } catch {
+        return false;
+      }
+    }),
   });
 }
 

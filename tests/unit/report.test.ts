@@ -9,7 +9,7 @@ import type {ScopeObservation} from "../../verification/report/evidence.ts";
 import {collectorCodes, failureClassPriority, gateFailureGuide, guideFor} from "../../verification/report/failure-classes.ts";
 import {analyzeHistory} from "../../verification/report/history.ts";
 import {dashboardScript, escapeHtml, renderHtml} from "../../verification/report/html.ts";
-import {escapeMarkdown, renderMarkdown} from "../../verification/report/markdown.ts";
+import {escapeHtmlText, escapeMarkdown, renderMarkdown} from "../../verification/report/markdown.ts";
 import type {CaseObservation, QualityReport} from "../../verification/report/model.ts";
 import {observeTap} from "../../verification/report/tap-observation.ts";
 import {parseTraceability} from "../../verification/report/traceability.ts";
@@ -168,6 +168,10 @@ test("U03-05 diagnostic observations are never counted as verified", () => {
   // 観測された成功（Passed）と保証確認済み（verified）は別の数として出る。
   assert.equal(report.totals.observed.Passed, 6);
   assert.equal(report.totals.verifiedItems, 4);
+  // Step Summary でも、診断観測の成功に ✅ を付けず「未検証」と明記する。
+  const markdown = renderMarkdown(report);
+  assert.ok(markdown.includes("| Passed（診断・未検証） | ❔ 未確認 |"));
+  assert.ok(!markdown.includes("✅ Passed（診断・未検証）"));
 });
 
 test("U03-06 guarantee states distinguish verified violation unverified and not applicable", () => {
@@ -247,7 +251,9 @@ test("U03-10 primary failure and causal chain are stated only when observed", ()
   assert.equal(withDependencies.failures.chain?.steps.length, 4);
   assert.match(withDependencies.failures.chain!.steps[1], /^3 Job が Skipped/);
   // JSONから読み直したReport（Snapshot）でも、最初の問題を「ほかの問題」に重複して出さない。
-  assert.ok(!renderMarkdown(JSON.parse(JSON.stringify(withDependencies))).includes("ほかの問題"));
+  const roundTrip = renderMarkdown(JSON.parse(JSON.stringify(withDependencies)));
+  assert.ok(!roundTrip.includes("**ほかの問題**"));
+  assert.ok(roundTrip.includes("ほかの問題 0 件"));
   // 依存関係を確認できなければ、因果を作らずに観測だけを示す。
   assert.equal(build(staticFailure).failures.chain, undefined);
   assert.equal(build({...staticFailure, jobDependencies: {"product-unit": ["static"]}}).failures.chain, undefined);
@@ -316,6 +322,8 @@ function hostileReport(): QualityReport {
   return build({
     plan: hostilePlan,
     observations,
+    // コードスパンに入る値にも縦棒やバッククォートが来うるものとして扱う（表のセルを分けさせない）。
+    execution: {...execution, event: "pull_request", ref: "refs/heads/a|b`c"},
     gateOutput: {context, pass: false, omitted: 0, issues: [{code: "JOB_NOT_SUCCESS", job: "product-unit"}]},
     traceability: {...traceability, risks: [{id: "R-01", description: hostile, priority: "High"}]},
   });
@@ -330,8 +338,18 @@ test("U03-12 markdown output escapes untrusted strings", () => {
   assert.ok(!markdown.includes("<script"));
   assert.ok(!markdown.includes("<img"));
   assert.ok(!markdown.includes("](javascript:"));
-  // <details> の開閉は Formatter 自身が出す固定タグだけ（入力で閉じさせない）。
-  assert.equal(markdown.split("<details>").length, markdown.split("</details>").length);
+  // 出力に現れるHTMLタグは、Formatter自身が出す固定のタグ（details / summary / strong / code）だけ。
+  // 入力から作られたタグや、入力で <details> を閉じて構造から抜け出すことはできない。
+  for (const tag of markdown.match(/<[^>]*>/g) ?? []) assert.match(tag, /^<\/?(details|summary|strong|code)( open)?>$/);
+  const count = (text: string) => markdown.split(text).length - 1;
+  assert.equal(count("<details"), count("</details>"));
+  assert.equal(count("<summary>"), count("</summary>"));
+  // コードスパンの中ではバックスラッシュエスケープが効かず、そのまま表示される。
+  // バックスラッシュは表のセル区切りを防ぐ "\\|" にだけ使い、それ以外の記号は文字どおりに出す。
+  for (const span of markdown.match(/`[^`\n]*`/g) ?? []) assert.ok(!/\\[^|]/.test(span), span);
+  assert.ok(markdown.includes("`refs/heads/a\\|b'c`"));
+  // <summary> の中はHTMLの文脈なので、Markdown用ではなくHTML用のエスケープを使う。
+  assert.equal(escapeHtmlText("<b>\"x\" & 'y'</b>\n"), "&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;&lt;/b&gt; ");
 });
 
 test("U03-13 HTML output escapes untrusted strings and allows only the fixed script", () => {
@@ -426,3 +444,140 @@ test("U03-16 job execution state comes only from needs results", () => {
   assert.equal(scopeOf(report, "static").evidence, "Invalid");
   assert.equal(readGateRecord(pass, execution, new Set(["static"])).decision, "PASS");
 });
+
+// Step Summary の「見出し」（行頭の # / ## と、<details> の <summary>）を上から順に取り出す。
+function outline(markdown: string): string[] {
+  return markdown.split("\n").flatMap(line => {
+    if (/^#{1,2} /.test(line)) return [line];
+    const summary = /^<details( open)?><summary>(.*?)<\/summary>/.exec(line);
+    return summary ? [(summary[1] ? "[open] " : "[closed] ") + summary[2].replace(/<[^>]+>/g, "")] : [];
+  });
+}
+
+test("U03-17 step summary follows the decision order and discloses details progressively", () => {
+  // PASS: 判定と全体像だけを開き、詳細はすべて折りたたむ。失敗用のSectionは出さない。
+  const passing = outline(renderMarkdown(build()));
+  assert.equal(passing[0], "# ✅ Quality Gate: PASS");
+  assert.equal(passing[1], "## Scope別の検証状態");
+  assert.ok(passing.slice(2, -1).every(line => line.startsWith("[closed] ")), passing.join("\n"));
+  assert.equal(passing.at(-1), "## 詳細レポート");
+  assert.ok(!passing.some(line => /最初に確認すること|観測された経過|Failure Diagnostics/.test(line)));
+  const passMarkdown = renderMarkdown(build());
+  assert.ok(passMarkdown.includes("| **合計** |  | **6** | **6** | 4 / 4 Success | 4 / 4 Valid |"));
+
+  // FAIL: 判定 → 最初に確認すること → 観測された経過 → Scope（問題のあるScopeが先）→ 診断 → 影響を受けるGuarantee。
+  const failing = build({
+    gateOutput: {context, pass: false, omitted: 0, issues: plan.map(item => ({code: "JOB_NOT_SUCCESS", job: item.plan.job}))},
+    jobs: {...allJobs("Skipped"), static: {state: "Failure"}},
+    observations: {static: observed("static", "Failed")},
+    jobDependencies: {"product-unit": ["static"], "http-port": ["static"], "safety": ["static"]},
+  });
+  const markdown = renderMarkdown(failing);
+  const order = outline(markdown);
+  assert.deepEqual(order.slice(0, 6), [
+    "# ❌ Quality Gate: FAIL",
+    "## 最初に確認すること",
+    "## 観測された経過",
+    "## Scope別の検証状態",
+    "[open] Failure Diagnostics — ほかの問題 0 件 · Gateの診断 4 件",
+    "[open] Guarantee Matrix — 0 / 4 Verified",
+  ]);
+  // 同じ問題を2回出さない（最初に確認する問題は Failure Diagnostics に重複させない）。
+  assert.equal(markdown.split("**`JOB_NOT_SUCCESS`**").length - 1, 1);
+  // 失敗を観測したScopeの個別結果だけを開き、失敗したCaseを先頭に出す。
+  assert.ok(order.includes("[open] static — 0 / 1 保証確認済み · Evidence Unverified"));
+  // skipされたScope（Caseを観測していない）は、Case単位では新しい手がかりがないため閉じたまま。
+  assert.ok(order.includes("[closed] product-unit — 0 / 2 保証確認済み · Evidence Unverified"));
+  assert.ok(markdown.includes("| `STATIC-TYPECHECK` | STATIC\\-TYPECHECK synthetic | `S-01` | ❌ Failed（診断・未検証） | ❔ 未確認 |"));
+  // Guarantee Matrix: 確認できていないものが先、対象外は最後で、分母に含めない。
+  const matrix = markdown.slice(markdown.indexOf("Guarantee Matrix"));
+  assert.ok(matrix.indexOf("`S-01`") < matrix.indexOf("`E-01`"));
+  assert.ok(matrix.includes("| `E-01` | R\\-09 | C\\-09 | Browser E2E | — | — | ➖ Not Applicable（Conditional） |"));
+
+  // 後ろのScopeだけが失敗した場合も、Scope表では問題のあるScopeを先頭に出す。
+  const later = renderMarkdown(build({
+    gateOutput: {context, pass: false, omitted: 0, issues: [{code: "JOB_NOT_SUCCESS", job: "safety"}]},
+    jobs: {...allJobs(), safety: {state: "Failure"}},
+  }));
+  const scopeTable = later.slice(later.indexOf("## Scope別の検証状態"));
+  assert.match(scopeTable.split("\n")[4], /^\| `safety` \|/);
+
+  // 判定未生成: PASSと書かず、理由をReportingの観測として示す。
+  const unavailable = renderMarkdown(build({gateOutput: undefined}));
+  assert.equal(outline(unavailable)[0], "# ⚠️ Quality Gate: 判定未生成");
+  assert.ok(unavailable.includes("判定未生成の理由（Reportingの観測）: `GATE_OUTPUT_MISSING`"));
+});
+
+test("U03-18 step summary stays within the size budget and states what it omitted", () => {
+  // 1 Scope に長いTest名のCaseを大量に置き、上限を超える状況を作る。
+  const many = Array.from({length: 3000}, (_, index) => ({id: "U01-" + String(index).padStart(4, "0"), guarantees: ["U-01"]}));
+  const bigPlan = [plan[0], scope("product-unit", "unit", "required-cases.json", "unit", many), ...plan.slice(2)];
+  bigPlan[1].cases = bigPlan[1].cases.map(item => ({...item, testName: item.id + " " + "long name ".repeat(40)}));
+  const observations = Object.fromEntries(bigPlan.map(item => [item.plan.job, {
+    artifactObserved: true, identityCurrent: true, readable: true,
+    cases: new Map(item.cases.map(entry => [entry.testName, {observation: "Passed" as const}])),
+  }]));
+  const report = build({plan: bigPlan, observations});
+  const budget = 200 * 1024;
+  const markdown = renderMarkdown(report, {maxBytes: budget});
+  assert.ok(Buffer.byteLength(markdown, "utf8") <= budget, String(Buffer.byteLength(markdown, "utf8")));
+  // 判定と件数（上の方の情報）は削らず、何件省略したかと完全なReportの場所を示す。
+  assert.ok(markdown.includes("| **" + report.totals.verifiedItems + " / " + report.totals.requiredItems + "** |"));
+  assert.match(markdown, /(\d+) 件の表示を省略しました。完全な一覧は下の「詳細レポート」のArtifact/);
+  assert.ok(markdown.includes("## 詳細レポート"));
+  // 上限に収まる場合は省略しない。長いTest名は切り詰めて表示する。
+  const full = renderMarkdown(report, {maxBytes: 10 * 1024 * 1024});
+  assert.ok(!full.includes("表示を省略しました"));
+  assert.ok(full.includes("long name long name") && !full.includes("long name ".repeat(20)));
+  assert.ok(full.includes("…"));
+
+  // 個別の検証結果をすべて省略しても上限を超える場合（Scopeが非常に多い）: Minimal Summary に切り替える。
+  const manyScopes = Array.from({length: 2500}, (_, index) =>
+    scope("scope-" + index, "unit", "required-cases.json", "unit", [{id: "U01-S" + index, guarantees: ["U-01"]}]));
+  const manyObservations = Object.fromEntries(manyScopes.map(item => [item.plan.job, observed2(item)]));
+  const failing = build({
+    plan: manyScopes,
+    observations: manyObservations,
+    jobs: Object.fromEntries(manyScopes.map(item => [item.plan.job, {state: "Failure" as const}])),
+    // 実際のGateと同じく、診断は100件までで、残りは omitted に件数だけが入る。
+    gateOutput: {context, pass: false, omitted: 2400, issues: manyScopes.slice(0, 100).map(item => ({code: "JOB_NOT_SUCCESS", job: item.plan.job}))},
+  });
+  const minimalBudget = 64 * 1024;
+  assert.ok(Buffer.byteLength(assembleWithoutCases(failing), "utf8") > minimalBudget, "precondition: exceeds even without cases");
+  const minimal = renderMarkdown(failing, {maxBytes: minimalBudget, dashboardArtifact: "quality-report-100-2"});
+  assert.ok(Buffer.byteLength(minimal, "utf8") <= minimalBudget);
+  // 判定・必須件数・最初に確認すること・省略の明示・詳細Reportへの参照は残る。
+  assert.ok(minimal.startsWith("# ❌ Quality Gate: FAIL\n"));
+  assert.ok(minimal.includes("必須検証（保証確認済み）: **0 / 2500**"));
+  assert.ok(minimal.includes("## 最初に確認すること") && minimal.includes("`JOB_NOT_SUCCESS`"));
+  assert.ok(minimal.includes("ほか 90 件"));
+  assert.ok(minimal.includes("の表示を省略しました。完全な内容は下の「詳細レポート」のArtifact"));
+  assert.ok(minimal.includes("## 詳細レポート") && minimal.includes("`quality-report-100-2`"));
+  assert.ok(!minimal.includes("## Scope別の検証状態"));
+
+  // Minimal Summary も上限を超える小さい予算: 固定の最小表示にし、最後は予算以内に切り詰める。判定はPASSにならない。
+  for (const tiny of [400, 60]) {
+    const emergency = renderMarkdown(failing, {maxBytes: tiny});
+    assert.ok(Buffer.byteLength(emergency, "utf8") <= tiny, String(tiny));
+    assert.ok(emergency.startsWith("# ❌ Quality Gate: FAIL"), emergency);
+    assert.ok(!emergency.includes("PASS"));
+  }
+});
+
+// U03-18 用: 1 Case のScopeを、失敗を観測した状態にする。
+function observed2(item: AssignedScope): ScopeObservation {
+  return {
+    artifactObserved: true, identityCurrent: true, readable: true,
+    cases: new Map(item.cases.map(entry => [entry.testName, {observation: "Failed" as const}])),
+  };
+}
+
+// U03-18 の前提確認用: 通常の表示から「個別の検証結果」を丸ごと除いた大きさ。
+// これが予算を超えていれば、Case を全件省略する段階でも収まらない（Minimal Summary が必要な状況）。
+function assembleWithoutCases(report: QualityReport): string {
+  const full = renderMarkdown(report, {maxBytes: Number.MAX_SAFE_INTEGER});
+  const casesStart = full.indexOf("<details><summary><strong>個別の検証結果");
+  const casesEnd = full.indexOf("<details><summary><strong>Evidence Details");
+  return full.slice(0, casesStart) + full.slice(casesEnd);
+}
+

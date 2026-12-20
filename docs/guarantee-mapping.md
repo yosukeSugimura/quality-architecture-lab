@@ -108,3 +108,5 @@ Required set is now 141 (I-06 26 → 28: I06-27/28 cover the C adapter's needs b
 ## Phase 5 (2026-12-20)
 
 R-10 → G-04 → U-03 / I-07 added for the reporting engine ([Reporting contract](reporting-contract.md)). 16 report-unit and 10 report-integration required cases in [required-report-cases.json](../verification/required-report-cases.json); the plan has 10 scopes and 167 required items (Phase 4's 141 unchanged). E-01 stays Conditional: the Quality Dashboard is a reporting UI, not the product UI that C-09 covers. The reporting engine reads this file's main table and the Risk × Contract table, so the column layout of both tables is part of the reporting contract (I07-09). Verification evidence: [Phase 5](phase5.md).
+
+Phase 5.1 (2026-12-20): U-03 16 → 18 (U03-17 step summary order and progressive disclosure, U03-18 size budget and omission notice), I-07 10 → 11 (I07-11 report artifact link only for a saved artifact of the same run); I07-09 also checks that no link is made to a document missing at the tested commit. Required items 167 → 170; the earlier 167 are unchanged. See [Phase 5.1](phase5.md#phase-51--github-actions-native-reporting).
