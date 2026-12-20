@@ -321,7 +321,7 @@ PR #7 はオーナーの承認後、検証済みHeadに固定してMergeした�
 
 # Phase 5.2 — Human & AI-Centered Quality Reporting
 
-Status: 実装・検証中（2026-12-21）。PR [#10](https://github.com/yosukeSugimura/quality-architecture-lab/pull/10)。Contract は [Reporting contract — Human / AI Interface](reporting-contract.md#human--ai-interfacephase-52)。
+Status: 実装・検証済み（2026-12-21）。Merge待ち。PR [#10](https://github.com/yosukeSugimura/quality-architecture-lab/pull/10)。Contract は [Reporting contract — Human / AI Interface](reporting-contract.md#human--ai-interfacephase-52)。
 
 ## 目的
 
@@ -384,4 +384,44 @@ workflow は変えていない。`ai-context.json` は既存の Report の出力
 
 ## 検証結果
 
-PHASE52_RESULTS_PENDING
+### ローカル（Node v22.24.0）
+
+typecheck exit 0。product unit 24/24、HTTP port 15/15、gate unit 18/18、gate integration 28/28、report unit 19/19、report integration 12/12（fail / cancelled / skipped / todo 0）。actionlint 問題なし。workflow・依存関係・Runtime は変更なし。
+
+### CI — Run [50653006030](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50653006030)（PR #10、最終コードのHead `d1dc536`）
+
+Identity は merge commit `3582023`（親は main `85b243f` と head `d1dc536`）。10の検証Jobと quality-gate がすべて success。quality-gate Jobの全step（Build quality report・Publish report location・Enforce gate outcome を含む）が success。
+
+- 12個の Artifact の digest が一致。Report Artifact には `ai-context.json`・`dashboard.html`・`quality-report.json`・`summary.md` の4つが入っている（Artifactの数は12のまま）。
+- 別のPythonスクリプトで、独立に数えて **172 / 172**。gate.json・quality-report.json・ai-context.json の判定（PASS）と保証確認済みの件数（172）が一致。Test Case は 171 件 Passed、Static Check は 1 件 Passed として分けて数えられている。
+- ダウンロードしたArtifactで、tested commit の ci.ts gate と report/cli.ts をローカルで再実行した。gate.json・Gateの summary.md・quality-report.json・summary.md・dashboard.html・ai-context.json が byte単位で一致。
+
+記録: [evidence/phase5/ci-run-50653006030.json](evidence/phase5/ci-run-50653006030.json)
+
+### 異常系（検証用PR [#11](https://github.com/yosukeSugimura/quality-architecture-lab/pull/11)、Run [50652285817](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50652285817)）
+
+U01-02 の期待値を意図的に誤らせた（Mergeせず Close・branch削除）。quality-gate は failure。
+
+- Job Summary: 先頭に `❌ Quality Gate: FAIL`、実行結果（Test Case 171 件中 Passed 170・Failed 1、Static Check 1 / 1 Passed）、保証確認済み 148 / 172。最初に確認することは `JOB_NOT_SUCCESS`・`product-unit`（Job Failure · Evidence Unverified）・`U01-02` U01-02 viewer update・関係する `R-02` / `C-03`〜`C-05`（「Contract違反の確定ではない」と明記）。
+- ai-context.json: 判定 FAIL、最初の問題 `JOB_NOT_SUCCESS`、失敗を観測したCase `U01-02`（Test File `tests/unit/authorization.test.ts`、`observationSource: diagnostic`）、関係する Guarantee `U-01`・Risk `R-02`・Contract `C-03`〜`C-05`、再実行コマンド `npm run test:unit`（`isolatedDockerRequired: false`）。
+- この実行の後、表示を2点直した: 保証確認の目安のマスの配り方（148 / 1 / 23 が「🟩9 🟥1」になり未確認が見えなかった → 「🟩8 🟥1 ⬜1」。U03-05 で同じ割合を固定）と、Gate未検証の成功に ✅ を付けないこと（Scope表）。スクリーンショットは、この実行の Report（値は同じ）を最終コードで描画したもの。
+
+AI向けの安全なサンプル: [evidence/phase5/ai-context-sample-run-50652285817.json](evidence/phase5/ai-context-sample-run-50652285817.json)（この実行の ai-context.json そのもの。公開Repositoryの Run ID・Commit・Manifest上のTest名・固定コード・件数だけを含む）。
+
+### GitHubでの表示の確認
+
+| 対象 | 確認方法 | 結果 |
+| --- | --- | --- |
+| PASS（Run 50653006030） | 実際の summary.md と追記の1行を GitHub の Markdown API（GFM）で描画 | 表16・折りたたみ14（開いているのは0）・表として読めない行0・`\` の見え残り0 |
+| FAIL（Run 50652285817 の Report を最終コードで描画） | 同じ | 表18・折りたたみ16（開いているのは問題に関係する4）・表として読めない行0・`\` の見え残り0 |
+
+**実際のサインイン済みGitHub Actions画面での表示は、この環境からは確認できていない**（Job Summary はサインインしていない閲覧者には表示されない）。確認用のURL: PASS https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50653006030 ・ FAIL https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50652285817 （いずれも `quality-gate` の Summary）。
+
+スクリーンショット（Markdown API で描画し、GitHubの公開Markdown CSSで表示したもの。Actions画面そのものではない）: [PASS desktop](evidence/phase5/screenshots/phase5-2-pass-summary-desktop.png) ・ [PASS mobile](evidence/phase5/screenshots/phase5-2-pass-summary-mobile.png) ・ [FAIL desktop](evidence/phase5/screenshots/phase5-2-fail-summary-desktop.png)
+
+## 残る制約
+
+- 実際のサインイン済みActions画面での表示は未確認（上記URLで確認する）。
+- ai-context.json には、失敗メッセージ・Expected / Actual・Stack Trace を含めていない。AIが原因を絞るには Jobログ（サインインが必要）を併せて読む必要がある。取得範囲を広げる場合は、安全性と情報価値を確認して別に提案する。
+- CIのReportには、Job所要時間とJobログへの直接リンクがない（権限の拡大が必要）。Test Runner 時間（TAPの duration_ms）は表示している。
+- AIによる自動修正・自動Commit・自動Mergeは対象外。ai-context.json は操作の権限を与えない。
