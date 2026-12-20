@@ -99,6 +99,10 @@ export type ScopeReport = {
   // Evidence が Valid のときに限り「すべて確認済み」を意味する。Valid 以外では確認済みと扱わない。
   // Phase 5.1 で追加した任意項目（それ以前のSnapshotには含まれない）。
   gateChecks?: string[];
+  // このScopeを再実行する既存のコマンド（scopes.json の command）。Phase 5.2 で追加した任意項目。
+  command?: string;
+  // 専用の静かなDocker daemon（またはGitHub-hosted runner）でしか実行してはいけないScopeか（実DBを使う）。
+  isolatedDockerRequired?: boolean;
   reasons: GateReason[];
   guarantees: string[];
 };
@@ -117,6 +121,9 @@ export type CaseReport = {
   source: ObservationSource;
   verified: boolean;
   durationMs?: number;
+  // ManifestのsourceにあるTest File（またはStatic checkの対象ファイル）。レビュー済みのPlanから取り、
+  // リポジトリ内の相対パスとして妥当な場合だけ入れる。Phase 5.2 で追加した任意項目。
+  sourceFiles?: string[];
 };
 
 export type GuaranteeReport = {
@@ -163,6 +170,12 @@ export type FailureItem = {
   // 対象Scopeで、診断観測（未検証）により失敗・cancelを観測したCase。原因の断定ではない。
   observedFailedCases: string[];
   affectedGuarantees: string[];
+  // 以下は Phase 5.2 で追加した任意項目（それ以前のSnapshotには含まれない）。
+  // 対象Scopeで観測できなかったCase（Not Observed）。
+  notObservedCases?: string[];
+  // 確認できなくなるGuaranteeに対応するRisk / Contract（設計資料の対応表から引いたもの）。
+  affectedRisks?: string[];
+  affectedContracts?: string[];
 };
 
 export type CausalChain = {
@@ -175,6 +188,10 @@ export type Totals = {
   staticChecks: number;
   testCases: number;
   observed: ObservationCounts;
+  // observed を Test Case と Static check に分けたもの（Phase 5.2 で追加した任意項目）。
+  // 「観測された結果」であり、保証確認済み（verifiedItems）とは別の数。
+  testCaseObserved?: ObservationCounts;
+  staticCheckObserved?: ObservationCounts;
   verifiedItems: number;
   unverifiedItems: number;
   evidenceScopes: Record<EvidenceValidationState, number>;

@@ -193,11 +193,25 @@ function scopeEvidenceState(gate: GateRecord, job: string, artifactObserved: boo
   return evidenceStateForCodes(codes, artifactObserved);
 }
 
+// Manifest の source（Test File / Static checkの対象）を、リポジトリ内の安全な相対パスの場合だけ取り出す。
+// Manifestはレビュー済みだが、表示とAI向け出力に使うため、形式を確かめてから使う。
+const safeRepositoryPath = (value: unknown): value is string =>
+  typeof value === "string" && /^(src|tests|verification|docs)\/[A-Za-z0-9_./-]{1,200}$/.test(value) && !value.includes("..");
+
+function sourceFilesOf(assigned: AssignedScope, caseId: string): string[] | undefined {
+  const entry = assigned.manifest.entries.find(item => item.id === caseId) as {source?: unknown} | undefined;
+  const raw = entry?.source;
+  const values = Array.isArray(raw) ? raw : [raw];
+  const files = values.filter(safeRepositoryPath);
+  return files.length > 0 && files.length === values.length ? files : undefined;
+}
+
 function buildScopeAndCases(input: BuildInput, gate: GateRecord): {scopes: ScopeReport[]; cases: CaseReport[]} {
   const scopes: ScopeReport[] = [];
   const cases: CaseReport[] = [];
 
-  for (const {plan, cases: planned} of input.plan) {
+  for (const assigned of input.plan) {
+    const {plan, cases: planned} = assigned;
     const testLayer = testLayerByPlanLayer[plan.layer];
     const domain = domainByManifest[plan.manifestName];
     if (!testLayer || !domain) throw Error("unclassified scope: " + plan.job);
@@ -218,6 +232,7 @@ function buildScopeAndCases(input: BuildInput, gate: GateRecord): {scopes: Scope
       const caseObservation: CaseObservation = valid ? "Passed" : seen?.observation ?? "Not Observed";
       counts[caseObservation] += 1;
       if (valid) verified += 1;
+      const sourceFiles = sourceFilesOf(assigned, item.id);
       cases.push({
         id: item.id,
         kind: plan.report === "static" ? "check" : "case",
@@ -230,6 +245,7 @@ function buildScopeAndCases(input: BuildInput, gate: GateRecord): {scopes: Scope
         source: valid ? "gate-validated" : seen ? "diagnostic" : "none",
         verified: valid,
         ...(seen?.durationMs !== undefined ? {durationMs: seen.durationMs} : {}),
+        ...(sourceFiles ? {sourceFiles} : {}),
       });
     }
 
@@ -250,6 +266,8 @@ function buildScopeAndCases(input: BuildInput, gate: GateRecord): {scopes: Scope
       reasons: gate.reasons.filter(reason => reason.job === plan.job),
       guarantees: unique(planned.flatMap(item => item.guarantees)).sort(),
       gateChecks: gateChecksFor(plan),
+      command: plan.command,
+      isolatedDockerRequired: plan.cleanup !== undefined,
     };
     if (job.url) scope.jobUrl = job.url;
     if (job.durationMs !== undefined) scope.jobDurationMs = job.durationMs;
@@ -358,6 +376,18 @@ function buildFailures(
     .filter(item => jobs.includes(item.job) && (item.observation === "Failed" || item.observation === "Cancelled"))
     .map(item => item.id);
 
+  const notObserved = (jobs: string[]) => cases
+    .filter(item => jobs.includes(item.job) && item.observation === "Not Observed")
+    .map(item => item.id);
+  // 確認できなくなるGuaranteeに対応する Risk / Contract（設計資料の対応表をそのまま引く）。
+  const tracedTo = (guaranteeIds: string[]) => {
+    const related = guarantees.filter(item => guaranteeIds.includes(item.id));
+    return {
+      affectedRisks: unique(related.flatMap(item => item.risks)).sort(),
+      affectedContracts: unique(related.flatMap(item => item.contracts)).sort(),
+    };
+  };
+
   const items: FailureItem[] = [];
   const codes = unique(gate.reasons.map(reason => reason.code));
   for (const code of codes) {
@@ -374,6 +404,8 @@ function buildFailures(
       caseIds: unique(matching.flatMap(reason => reason.caseId ? [reason.caseId] : [])),
       observedFailedCases: observedFailures(jobs),
       affectedGuarantees: affectedBy(jobs, matching.flatMap(reason => reason.guarantees ?? [])),
+      notObservedCases: notObserved(jobs),
+      ...tracedTo(affectedBy(jobs, matching.flatMap(reason => reason.guarantees ?? []))),
     });
   }
 
@@ -389,6 +421,8 @@ function buildFailures(
       caseIds: [],
       observedFailedCases: [],
       affectedGuarantees: affectedBy(jobs, []),
+      notObservedCases: notObserved(jobs),
+      ...tracedTo(affectedBy(jobs, [])),
     });
   };
   if (gate.decision === "UNAVAILABLE") addObservation("REPORT_GATE_DECISION_UNAVAILABLE", scopes.map(scope => scope.job));
@@ -463,7 +497,12 @@ export function buildReport(input: BuildInput): QualityReport {
 
   // 全体集計。Caseは1件につき1回だけ数える（Guaranteeが複数でも重複しない）。
   const observed = zeroCounts(observations);
-  for (const item of cases) observed[item.observation] += 1;
+  const testCaseObserved = zeroCounts(observations);
+  const staticCheckObserved = zeroCounts(observations);
+  for (const item of cases) {
+    observed[item.observation] += 1;
+    (item.kind === "case" ? testCaseObserved : staticCheckObserved)[item.observation] += 1;
+  }
   const evidenceScopes = zeroCounts(evidenceStates);
   for (const scope of scopes) evidenceScopes[scope.evidence] += 1;
   const jobs = zeroCounts(jobStates);
@@ -501,6 +540,8 @@ export function buildReport(input: BuildInput): QualityReport {
       staticChecks: cases.filter(item => item.kind === "check").length,
       testCases: cases.filter(item => item.kind === "case").length,
       observed,
+      testCaseObserved,
+      staticCheckObserved,
       verifiedItems,
       unverifiedItems: cases.length - verifiedItems,
       evidenceScopes,
