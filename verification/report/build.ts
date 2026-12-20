@@ -167,6 +167,23 @@ export function readGateRecord(raw: unknown, execution: ExecutionContext, planJo
 // 2. Scope と Case
 // ---------------------------------------------------------------------------
 
+// Gate（collector.ts の collect）が、このScopeについて確認する項目。Planの設定から決まる。
+// collector.ts の手順（Job結果 → Artifact取得 → ファイル集合 → Manifest → 識別情報 → 終了コード →
+// Lockfile → Runtime → TAP）と同じ順に並べる。collector.ts を変えたら、ここも見直す。
+export function gateChecksFor(plan: AssignedScope["plan"]): string[] {
+  const checks = ["Job結果", "Artifact取得", "ファイル集合", "Manifest（bytes）", "識別情報（run.json）"];
+  if (plan.report === "static") {
+    checks.push("typecheck（exit / log）");
+    return checks;
+  }
+  checks.push("Test Runner終了コード");
+  if (plan.lockfile) checks.push("Lockfile（bytes）");
+  if (plan.cleanup) checks.push("PostgreSQL Image digest", "server_version_num", "Cleanup記録");
+  if (plan.physicalReplacement) checks.push("物理接続置換の記録");
+  checks.push("TAP（必須Case・集計）");
+  return checks;
+}
+
 function scopeEvidenceState(gate: GateRecord, job: string, artifactObserved: boolean): EvidenceValidationState {
   if (gate.decision === "PASS") return "Valid";
   if (gate.decision === "UNAVAILABLE" || !gate.attributable) return artifactObserved ? "Unverified" : "Missing";
@@ -232,6 +249,7 @@ function buildScopeAndCases(input: BuildInput, gate: GateRecord): {scopes: Scope
       unverified: planned.length - verified,
       reasons: gate.reasons.filter(reason => reason.job === plan.job),
       guarantees: unique(planned.flatMap(item => item.guarantees)).sort(),
+      gateChecks: gateChecksFor(plan),
     };
     if (job.url) scope.jobUrl = job.url;
     if (job.durationMs !== undefined) scope.jobDurationMs = job.durationMs;

@@ -95,6 +95,10 @@ export type ScopeReport = {
   unverified: number;
   // Test Runnerが出力した実行時間（TAPの duration_ms）。Jobの所要時間ではない。
   testDurationMs?: number;
+  // このScopeについて Gate（collector.ts）が確認する項目。レビュー済みPlanから導出する。
+  // Evidence が Valid のときに限り「すべて確認済み」を意味する。Valid 以外では確認済みと扱わない。
+  // Phase 5.1 で追加した任意項目（それ以前のSnapshotには含まれない）。
+  gateChecks?: string[];
   reasons: GateReason[];
   guarantees: string[];
 };
