@@ -206,8 +206,12 @@ function executionResults(report: QualityReport): string {
   if (!cases || !checks) return "";
   const states = ["Passed", "Failed", "Skipped", "Cancelled", "Todo", "Not Observed"] as const;
   const header = ["Test Case", ...states.map(state => observationLabels[state].icon + " " + state), "Static Check"];
+  // Gateが検証した成功だけに ✅ を付ける。診断観測（Gate未検証）だけの成功は「Passed N / M（未検証）」と書く。
+  const staticVerified = report.cases.filter(item => item.kind === "check").every(item => item.verified);
   const staticResult = checks.Passed === report.totals.staticChecks
-    ? "✅ " + checks.Passed + " / " + report.totals.staticChecks + " Passed"
+    ? (staticVerified
+      ? "✅ " + checks.Passed + " / " + report.totals.staticChecks + " Passed"
+      : "Passed " + checks.Passed + " / " + report.totals.staticChecks + "（未検証）")
     : states.filter(state => checks[state] > 0).map(state => observationLabels[state].icon + " " + state + " " + checks[state]).join(" · ");
   return table(header, [[String(report.totals.testCases), ...states.map(state => String(cases[state])), staticResult]])
     + "\n\nTest Case と Static Check の数は Test Runner の出力から観測した結果です（Gateが検証していないScopeの観測を含む場合があります）。"

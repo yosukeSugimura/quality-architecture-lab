@@ -176,11 +176,22 @@ export function writeReport(
   aiContext: string | null = tryRenderAiContext(report) ?? null,
 ): void {
   if (!lstatSync(outputDirectory).isDirectory()) throw Error("output");
-  if (aiContext === null) console.error("AI_CONTEXT_UNAVAILABLE");
+  // 生成できたことと保存できたことを分ける。ai-context.json は Summary より先に保存し、
+  // 保存できた場合だけ Summary に載せる。保存に失敗しても Human Interface（JSON・Summary・Dashboard）は書く。
+  let aiContextSaved = false;
+  if (aiContext === null) {
+    console.error("AI_CONTEXT_UNAVAILABLE");
+  } else {
+    try {
+      writeFileSync(join(outputDirectory, reportFiles.ai), aiContext, {flag: "wx"});
+      aiContextSaved = true;
+    } catch {
+      console.error("AI_CONTEXT_NOT_SAVED");
+    }
+  }
   writeFileSync(join(outputDirectory, reportFiles.json), JSON.stringify(report, null, 2) + "\n", {flag: "wx"});
-  writeFileSync(join(outputDirectory, reportFiles.markdown), renderMarkdown(report, {...options, aiContextAvailable: aiContext !== null}), {flag: "wx"});
+  writeFileSync(join(outputDirectory, reportFiles.markdown), renderMarkdown(report, {...options, aiContextAvailable: aiContextSaved}), {flag: "wx"});
   writeFileSync(join(outputDirectory, reportFiles.html), renderHtml(report, options), {flag: "wx"});
-  if (aiContext !== null) writeFileSync(join(outputDirectory, reportFiles.ai), aiContext, {flag: "wx"});
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

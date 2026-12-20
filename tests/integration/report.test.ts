@@ -309,6 +309,20 @@ test("I07-07 report write failure exits nonzero without touching gate files", t 
   writeReport(generated, withoutAi, {dashboardArtifact: "quality-report-456-2"}, null);
   assert.deepEqual(readdirSync(withoutAi).sort(), ["dashboard.html", "quality-report.json", "summary.md"]);
   assert.ok(!readFileSync(join(withoutAi, "summary.md"), "utf8").includes("ai-context.json"));
+  // 生成できても保存できなかった場合（ここでは同名のファイルが既にある）: 既存のファイルを上書きせず、
+  // Human Interface は書き、Summary は保存できなかった ai-context.json を案内しない。
+  const notSaved = join(root, "ai-not-saved");
+  mkdirSync(notSaved);
+  writeFileSync(join(notSaved, "ai-context.json"), "previous");
+  writeReport(generated, notSaved, {dashboardArtifact: "quality-report-456-2"});
+  assert.equal(readFileSync(join(notSaved, "ai-context.json"), "utf8"), "previous");
+  assert.deepEqual(readdirSync(notSaved).sort(), ["ai-context.json", "dashboard.html", "quality-report.json", "summary.md"]);
+  assert.ok(!readFileSync(join(notSaved, "summary.md"), "utf8").includes("ai-context.json"));
+  // 保存できた場合だけ Summary に載る（対照）。
+  const saved = join(root, "ai-saved");
+  mkdirSync(saved);
+  writeReport(generated, saved, {dashboardArtifact: "quality-report-456-2"});
+  assert.ok(readFileSync(join(saved, "summary.md"), "utf8").includes("`ai-context.json`（AI・機械処理向けの調査Context）"));
 });
 
 test("I07-08 report CLI does not modify gate input or output", t => {

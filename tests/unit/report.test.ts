@@ -160,6 +160,9 @@ test("U03-04 missing malformed or foreign gate output is never shown as PASS", (
     assert.ok(markdown.includes("Quality Gate: 判定未生成"));
     // AI向けの Context も同じ判定を写し、PASSにしない。
     assert.equal(buildAiContext(report).decision.qualityGate, "UNAVAILABLE");
+    // Static Check の成功も診断観測（Gate未検証）だけなので、Gate検証済みの成功（✅）と区別して書く。
+    assert.ok(markdown.includes("| Passed 1 / 1（未検証） |"));
+    assert.ok(!markdown.includes("✅ 1 / 1 Passed"));
   }
 });
 
@@ -662,6 +665,44 @@ test("U03-19 AI context is a bounded, failure-first projection of the same repor
   const small = JSON.parse(renderAiContext(report, 4500));
   assert.ok(small.truncated && small.decision.qualityGate === "FAIL");
   assert.equal(tryRenderAiContext(report, 100), undefined);
+
+  // 境界条件: 最小形に縮めたとき、省略件数は「元の総数 − 表示した件数」に更新される。
+  // 失敗 12 件（product-unit）・観測できなかった 8 件（http-port）・2 つ目の失敗（safety）を持つ Report を作る。
+  const many = plan.map(item => item.plan.job === "product-unit"
+    ? scope("product-unit", "unit", "required-cases.json", "unit", Array.from({length: 12}, (_, k) => ({id: "U01-F" + k, guarantees: ["U-01"]})))
+    : item.plan.job === "http-port"
+      ? scope("http-port", "integration-http-port", "required-cases.json", "integration", Array.from({length: 8}, (_, k) => ({id: "I01-N" + k, guarantees: ["I-01"]})))
+      : item);
+  const manyFailed: ScopeObservation = {artifactObserved: true, identityCurrent: true, readable: true,
+    cases: new Map(many[1].cases.map(entry => [entry.testName, {observation: "Failed" as const}]))};
+  const big = build({
+    plan: many,
+    gateOutput: {context, pass: false, omitted: 0, issues: [
+      {code: "JOB_NOT_SUCCESS", job: "product-unit"}, {code: "JOB_NOT_SUCCESS", job: "http-port"}, {code: "RUNTIME_MISMATCH", job: "safety"},
+    ]},
+    observations: {...Object.fromEntries(many.map(item => [item.plan.job, {artifactObserved: true, identityCurrent: true, readable: true,
+      cases: new Map(item.cases.map(entry => [entry.testName, {observation: "Passed" as const}]))}])),
+      "product-unit": manyFailed, "http-port": {artifactObserved: true, identityCurrent: true, readable: false, cases: new Map()}},
+  });
+  const fullView = buildAiContext(big);
+  assert.equal(fullView.failures.length, 2);
+  // 最小形になる最小の予算を探す（それより小さければ生成しない）。
+  let minimalForm: ReturnType<typeof JSON.parse> | undefined;
+  for (let budget = 2000; budget < 20000 && !minimalForm; budget += 100) {
+    const rendered = tryRenderAiContext(big, budget);
+    if (rendered) minimalForm = JSON.parse(rendered);
+  }
+  assert.ok(minimalForm?.truncated);
+  const shrunk = minimalForm.failures[0];
+  assert.equal(shrunk.failedCases.length, 5);
+  assert.equal(shrunk.failedCasesOmitted, 12 - 5);
+  assert.equal(shrunk.notObservedCaseIds.length, 5);
+  assert.equal(shrunk.notObservedCasesOmitted, 8 - 5);
+  assert.equal(minimalForm.failuresOmitted, 1);
+  // 表示した件数 + 省略件数 = 元の総数（全量の形と一致する）。
+  const original = fullView.failures[0];
+  assert.equal(shrunk.failedCases.length + shrunk.failedCasesOmitted, original.failedCases.length + original.failedCasesOmitted);
+  assert.equal(shrunk.notObservedCaseIds.length + shrunk.notObservedCasesOmitted, original.notObservedCaseIds.length + original.notObservedCasesOmitted);
 });
 
 // U03-19 用: 指定したCase IDだけを持つScopeで Report を作り、そのCaseの sourceFiles を返す。

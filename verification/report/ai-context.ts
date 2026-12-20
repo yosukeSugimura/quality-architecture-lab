@@ -198,6 +198,23 @@ export function buildAiContext(report: QualityReport) {
   };
 }
 
+// 最小形の失敗: 一覧を5件に縮め、省略件数を「元の総数 − 表示した件数」に更新する。
+// （元の総数 = すでに表示していた件数 + すでに省略していた件数）
+type FailureView = ReturnType<typeof failureView>;
+function shrinkFailure(item: FailureView): FailureView {
+  const failedTotal = item.failedCases.length + item.failedCasesOmitted;
+  const notObservedTotal = item.notObservedCaseIds.length + item.notObservedCasesOmitted;
+  const failedCases = item.failedCases.slice(0, 5);
+  const notObservedCaseIds = item.notObservedCaseIds.slice(0, 5);
+  return {
+    ...item,
+    failedCases,
+    failedCasesOmitted: failedTotal - failedCases.length,
+    notObservedCaseIds,
+    notObservedCasesOmitted: notObservedTotal - notObservedCaseIds.length,
+  };
+}
+
 // JSON文字列にする。上限を超える場合は、大きくなりうる一覧（scopes の observed 以外の詳細と、未確認Case）を減らす。
 // それでも超える場合は、判定と件数と最初の問題だけの最小形にする（判定は変えない）。
 export function renderAiContext(report: QualityReport, budget = aiContextBudgetBytes): string {
@@ -213,7 +230,8 @@ export function renderAiContext(report: QualityReport, budget = aiContextBudgetB
       execution: full.execution,
       decision: full.decision,
       summary: full.summary,
-      failures: full.failures.slice(0, 1).map(item => ({...item, failedCases: item.failedCases.slice(0, 5), notObservedCaseIds: item.notObservedCaseIds.slice(0, 5)})),
+      failures: full.failures.slice(0, 1).map(shrinkFailure),
+      failuresOmitted: Math.max(0, full.failures.length - 1),
       truncated: "出力の大きさの上限のため、多くの情報を省略した。quality-report.json を参照する。",
       safetyConstraints: full.safetyConstraints,
     },
