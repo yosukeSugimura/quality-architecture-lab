@@ -132,6 +132,9 @@ function overview(report: QualityReport): string {
   const conditional = report.guarantees.filter(item => item.state === "Not Applicable").map(item => md(item.id));
 
   const lines = ["# " + gate.icon + " Quality Gate: " + gate.text, "", gate.headline, ""];
+  lines.push(verificationBar(report), "");
+  const results = executionResults(report);
+  if (results) lines.push(results, "");
   lines.push(table(["必須検証（保証確認済み）", "Evidence", "Guarantee", "Job"], [[
     "**" + totals.verifiedItems + " / " + totals.requiredItems + "**",
     totals.evidenceScopes.Valid + " / " + totals.scopeCount + " Valid",
@@ -161,6 +164,40 @@ function overview(report: QualityReport): string {
   return lines.join("\n");
 }
 
+// 保証確認の視覚的な目安（10マス）。🟩 保証確認済み・🟥 失敗を観測・⬜ 未確認。色だけに頼らないよう、
+// 必ず件数と凡例を同じ行に書く。マスの数は表示のための丸めで、件数は QualityReport の値をそのまま書く。
+function verificationBar(report: QualityReport): string {
+  const {totals} = report;
+  const cells = 10;
+  const total = totals.requiredItems;
+  const failed = totals.observed.Failed + totals.observed.Cancelled;
+  const share = (count: number) => total === 0 ? 0 : count === 0 ? 0 : Math.max(1, Math.round(count / total * cells));
+  let green = share(totals.verifiedItems);
+  let red = share(failed);
+  if (green + red > cells) green = cells - red;
+  if (totals.verifiedItems < total && green === cells) green = cells - 1;
+  red = Math.min(red, cells - green);
+  const bar = "🟩".repeat(green) + "🟥".repeat(red) + "⬜".repeat(cells - green - red);
+  return bar + " **" + totals.verifiedItems + " / " + total + "** 保証確認済み"
+    + (failed ? " · 失敗を観測 " + failed : "") + "（🟩 保証確認済み・🟥 失敗を観測・⬜ 未確認）";
+}
+
+// Test Runner から観測した実行結果（Test Case と Static check を分ける）。保証確認済みとは別の数。
+// Phase 5.2 より前のSnapshotには分けた集計がないため、その場合は表を出さない（推測で数えない）。
+function executionResults(report: QualityReport): string {
+  const cases = report.totals.testCaseObserved;
+  const checks = report.totals.staticCheckObserved;
+  if (!cases || !checks) return "";
+  const states = ["Passed", "Failed", "Skipped", "Cancelled", "Todo", "Not Observed"] as const;
+  const header = ["Test Case", ...states.map(state => observationLabels[state].icon + " " + state), "Static Check"];
+  const staticResult = checks.Passed === report.totals.staticChecks
+    ? "✅ " + checks.Passed + " / " + report.totals.staticChecks + " Passed"
+    : states.filter(state => checks[state] > 0).map(state => observationLabels[state].icon + " " + state + " " + checks[state]).join(" · ");
+  return table(header, [[String(report.totals.testCases), ...states.map(state => String(cases[state])), staticResult]])
+    + "\n\nTest Case と Static Check の数は Test Runner の出力から観測した結果です（Gateが検証していないScopeの観測を含む場合があります）。"
+    + "保証確認済みの件数とは別に数えています。";
+}
+
 function executionLine(report: QualityReport): string {
   const {execution} = report;
   const runUrl = safeLinkUrl(execution.runUrl);
@@ -177,9 +214,16 @@ function executionLine(report: QualityReport): string {
 // 対象Scopeを Job状態つきで並べる（build.ts が Failure を先に並べている）。
 function scopesWithState(report: QualityReport, jobs: string[]): string {
   return jobs.map(job => {
-    const state = report.scopes.find(scope => scope.job === job)?.jobState ?? "Unknown";
-    return code(job) + "（" + md(state) + "）";
+    const scope = report.scopes.find(entry => entry.job === job);
+    return code(job) + "（Job " + md(scope?.jobState ?? "Unknown") + " · Evidence " + md(scope?.evidence ?? "Unverified") + "）";
   }).join(", ");
+}
+
+// Case ID の一覧を、Test名つきで上限まで並べる（Test名はManifest由来。長い名前は切り詰める）。
+function caseList(report: QualityReport, ids: string[], limit = 10): string {
+  const names = new Map(report.cases.map(item => [item.id, item.testName]));
+  const shown = ids.slice(0, limit).map(id => code(id) + (names.has(id) ? " " + mdValue(names.get(id)!) : ""));
+  return shown.join(", ") + (ids.length > limit ? " ほか " + (ids.length - limit) + " 件" : "");
 }
 
 function failureBlock(report: QualityReport, item: FailureItem): string {
@@ -193,9 +237,16 @@ function failureBlock(report: QualityReport, item: FailureItem): string {
   if (item.jobs.length) lines.push("- 対象Scope（Job状態）: " + scopesWithState(report, item.jobs));
   if (item.caseIds.length) lines.push("- 対象Case: " + item.caseIds.map(code).join(", "));
   if (item.observedFailedCases.length) {
-    lines.push("- 失敗を観測したCase（診断観測・未検証）: " + item.observedFailedCases.map(code).join(", "));
+    lines.push("- 失敗を観測したCase（診断観測・未検証）: " + caseList(report, item.observedFailedCases));
+  }
+  if (item.notObservedCases?.length) {
+    lines.push("- 観測できなかったCase: " + item.notObservedCases.length + " 件（" + caseList(report, item.notObservedCases, 5) + "）");
   }
   if (item.affectedGuarantees.length) lines.push("- 確認できなくなるGuarantee: " + item.affectedGuarantees.map(code).join(", "));
+  if (item.affectedRisks?.length || item.affectedContracts?.length) {
+    lines.push("- 関係するRisk / Contract: " + [...(item.affectedRisks ?? []), ...(item.affectedContracts ?? [])].map(code).join(", ")
+      + "（失敗の観測であり、Contract違反の確定ではありません）");
+  }
   lines.push("- 調査開始地点: " + md(item.investigation));
   return lines.join("\n");
 }
@@ -218,13 +269,14 @@ function timeline(report: QualityReport): string {
 // 4. Scope別の検証状態
 // ---------------------------------------------------------------------------
 
-function scopeObservationNote(scope: ScopeReport): string {
-  if (scope.observationSource !== "diagnostic") return "—";
-  const parts = Object.entries(scope.observed)
-    .filter(([, count]) => count > 0)
-    .map(([state, count]) => md(state) + " " + count);
-  // 「診断観測・未検証」は列見出しに書き、セルは短くする（モバイルで行が縦に伸びないように）。
-  return parts.join(" · ");
+// Scopeの実行結果（観測）を記号と件数で短く書く。Gateが検証していない観測には「（未検証）」を付ける。
+// 例: "✅ 24" / "❌ 1 · ✅ 23（未検証）" / "❔ 15"
+function scopeResult(scope: ScopeReport): string {
+  const order = ["Failed", "Cancelled", "Not Observed", "Skipped", "Todo", "Passed"] as const;
+  const parts = order
+    .filter(state => scope.observed[state] > 0)
+    .map(state => observationLabels[state].icon + " " + scope.observed[state]);
+  return (parts.join(" · ") || "—") + (scope.observationSource === "diagnostic" ? "（未検証）" : "");
 }
 
 function verificationSummary(report: QualityReport): string {
@@ -233,15 +285,17 @@ function verificationSummary(report: QualityReport): string {
   const ordered = failing
     ? [...report.scopes.filter(isProblem), ...report.scopes.filter(scope => !isProblem(scope))]
     : report.scopes;
-  const headers = ["Scope", "Test Layer", "必須", "保証確認", "Job", "Evidence", ...(failing ? ["Case観測（診断・未検証）", "Gate診断"] : [])];
+  const headers = ["Scope", "Test Layer", "必須", "保証確認", "実行結果", "Job", "Evidence", "Test時間", ...(failing ? ["Gate診断"] : [])];
   const rows = ordered.map(scope => [
     code(scope.job),
     md(scope.testLayer),
     String(scope.required),
     String(scope.verified),
+    scopeResult(scope),
     label(jobLabels[scope.jobState]),
     label(evidenceLabels[scope.evidence]),
-    ...(failing ? [scopeObservationNote(scope), scope.reasons.map(reason => code(reason.code)).join(" ") || "—"] : []),
+    formatDuration(scope.testDurationMs),
+    ...(failing ? [scope.reasons.map(reason => code(reason.code)).join(" ") || "—"] : []),
   ]);
   const {totals} = report;
   rows.push([
@@ -249,9 +303,11 @@ function verificationSummary(report: QualityReport): string {
     "",
     "**" + totals.requiredItems + "**",
     "**" + totals.verifiedItems + "**",
+    "",
     totals.jobs.Success + " / " + totals.scopeCount + " Success",
     totals.evidenceScopes.Valid + " / " + totals.scopeCount + " Valid",
-    ...(failing ? ["", ""] : []),
+    "",
+    ...(failing ? [""] : []),
   ]);
   return "## Scope別の検証状態\n\n" + table(headers, rows) + "\n";
 }
@@ -435,7 +491,7 @@ function evidenceDetails(report: QualityReport): string {
 // 10. 詳細レポート
 // ---------------------------------------------------------------------------
 
-function detailedReports(report: QualityReport, artifactName: string | undefined): string {
+function detailedReports(report: QualityReport, artifactName: string | undefined, aiContextAvailable = false): string {
   const runUrl = safeLinkUrl(report.execution.runUrl);
   // 保存結果の1行は、保存後の別stepがこのSectionの末尾に追記する。Artifactの行の直後に来るよう、
   // 説明文はリストの前に置く。
@@ -448,7 +504,8 @@ function detailedReports(report: QualityReport, artifactName: string | undefined
   if (artifactName) {
     lines.push(
       "- Report Artifact: " + code(artifactName) + " — " + code("dashboard.html") + "（検索・絞り込み）、"
-        + code("quality-report.json") + "（構造化データ）、" + code("summary.md") + "（このSummary）。保持期間は7日です。",
+        + code("quality-report.json") + "（構造化データ）、" + code("summary.md") + "（このSummary）"
+        + (aiContextAvailable ? "、" + code("ai-context.json") + "（AI・機械処理向けの調査Context）" : "") + "。保持期間は7日です。",
       "  保存できたかどうかは、GitHub Actions上ではこの直後に表示されます。",
     );
   }
@@ -460,7 +517,7 @@ function detailedReports(report: QualityReport, artifactName: string | undefined
 // 組み立て
 // ---------------------------------------------------------------------------
 
-export type MarkdownOptions = {dashboardArtifact?: string; maxBytes?: number};
+export type MarkdownOptions = {dashboardArtifact?: string; maxBytes?: number; aiContextAvailable?: boolean};
 
 function assemble(report: QualityReport, options: MarkdownOptions, mode: CaseMode): string {
   return [
@@ -473,7 +530,7 @@ function assemble(report: QualityReport, options: MarkdownOptions, mode: CaseMod
     layerDistribution(report),
     caseResults(report, mode),
     evidenceDetails(report),
-    detailedReports(report, options.dashboardArtifact),
+    detailedReports(report, options.dashboardArtifact, options.aiContextAvailable),
   ].filter(Boolean).join("\n");
 }
 
@@ -527,7 +584,7 @@ function minimalSummary(report: QualityReport, options: MarkdownOptions): string
     lines.push("- 調査開始地点: " + md(primary.investigation), "");
   }
   lines.push("> " + omittedNotice, "", md(report.merge.statement), "", executionLine(report), "");
-  lines.push(detailedReports(report, options.dashboardArtifact));
+  lines.push(detailedReports(report, options.dashboardArtifact, options.aiContextAvailable));
   return lines.join("\n");
 }
 
