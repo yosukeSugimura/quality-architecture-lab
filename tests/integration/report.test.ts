@@ -7,7 +7,10 @@ import {join} from "node:path";
 import {test} from "node:test";
 import type {TestContext} from "node:test";
 import {loadPlan} from "../../verification/gate/plan.ts";
-import {generateReport} from "../../verification/report/cli.ts";
+import {generateReport, writeReport} from "../../verification/report/cli.ts";
+import {renderAiContext} from "../../verification/report/ai-context.ts";
+import {renderHtml} from "../../verification/report/html.ts";
+import {renderMarkdown} from "../../verification/report/markdown.ts";
 import type {QualityReport} from "../../verification/report/model.ts";
 import {postgresImage} from "../../src/infrastructure/lab-db.ts";
 
@@ -134,7 +137,7 @@ test("I07-01 report from real gate PASS output is consistent across JSON Markdow
   const {gate, report} = pipeline(t);
   const decision = gate();
   assert.equal(decision.status, 0);
-  const {status, json, markdown, html} = report(decision.out);
+  const {status, json, markdown, html, out} = report(decision.out);
   assert.equal(status, 0);
   assert.ok(json && markdown && html);
   assert.equal(json.gate.decision, "PASS");
@@ -147,7 +150,14 @@ test("I07-01 report from real gate PASS output is consistent across JSON Markdow
   assert.ok(markdown.includes("| **" + totalRequired + " / " + totalRequired + "** |"));
   assert.ok(markdown.includes(plan.length + " / " + plan.length + " Valid"));
   // Scope表の合計行は、JSONの全体集計と同じ値を表示する。
-  assert.ok(markdown.includes("| **合計** |  | **" + totalRequired + "** | **" + totalRequired + "** | " + plan.length + " / " + plan.length + " Success | " + plan.length + " / " + plan.length + " Valid |"));
+  assert.ok(markdown.includes("| **合計** |  | **" + totalRequired + "** | **" + totalRequired + "** |  | " + plan.length + " / " + plan.length + " Success | " + plan.length + " / " + plan.length + " Valid |  |"));
+  // AI向け ai-context.json も同じ Report Artifact に出て、判定・件数が JSON と一致する。Summaryから参照できる。
+  const ai = JSON.parse(readFileSync(join(out, "ai-context.json"), "utf8"));
+  assert.equal(ai.decision.qualityGate, json.gate.decision);
+  assert.equal(ai.summary.verifiedItems, json.totals.verifiedItems);
+  assert.deepEqual(ai.summary.testCases.observed, json.totals.testCaseObserved);
+  assert.equal(ai.execution.runId, ctx.GITHUB_RUN_ID);
+  assert.ok(markdown.includes("`ai-context.json`（AI・機械処理向けの調査Context）"));
   assert.ok(html.includes(totalRequired + ' <span class="of">/ ' + totalRequired + "</span>"));
   for (const {plan: scopePlan, cases} of plan) {
     assert.ok(markdown.includes("| `" + scopePlan.job + "` |"), scopePlan.job);
@@ -238,7 +248,7 @@ test("I07-05 stale attempt evidence is not mixed into the current report", t => 
   // 当該Attemptの名前に、識別情報が旧Attemptのrun.jsonを置く。
   const identity = join(dirOf("gate-unit"), "run.json");
   writeFileSync(identity, readFileSync(identity, "utf8").replace('"attempt": "2"', '"attempt": "1"'));
-  const {json} = report(gate().out);
+  const {json, out} = report(gate().out);
   assert.equal(json!.gate.decision, "FAIL");
   const unitScope = scopeOf(json!, "product-unit");
   assert.equal(unitScope.observed.Failed, 0);
@@ -246,6 +256,11 @@ test("I07-05 stale attempt evidence is not mixed into the current report", t => 
   const stale = scopeOf(json!, "gate-unit");
   assert.equal(stale.observationNote, "IDENTITY_NOT_CURRENT");
   assert.equal(stale.observed["Not Observed"], stale.required);
+  // AI向け Context も同じ Report の投影なので、旧Attemptの失敗を持ち込まず、観測に使わなかった理由を書く。
+  const ai = JSON.parse(readFileSync(join(out, "ai-context.json"), "utf8"));
+  assert.equal(ai.execution.attempt, ctx.GITHUB_RUN_ATTEMPT);
+  assert.ok(ai.failures.every((item: {failedCases: unknown[]}) => item.failedCases.length === 0));
+  assert.ok(ai.unknowns.some((item: string) => item.startsWith("gate-unit: Artifactの識別情報が当該Run / Attemptと一致しない")));
 });
 
 test("I07-06 absent gate decision produces a report without PASS", t => {
@@ -283,6 +298,17 @@ test("I07-07 report write failure exits nonzero without touching gate files", t 
   assert.equal(run.stderr, "QUALITY_REPORT_FAILED\n");
   assert.deepEqual(readFileSync(join(decision.out, "gate.json")), before);
   assert.deepEqual(readdirSync(decision.out).sort(), ["gate.json", "summary.md"]);
+  // AI向け Context を作れなかった場合も、Human Interface（JSON・Summary・Dashboard）は出力し、
+  // ai-context.json が取得できるかのようには書かない。
+  const withoutAi = join(root, "without-ai");
+  mkdirSync(withoutAi);
+  const generated = generateReport({
+    source: "ci", generatedAt: "2026-12-20T00:00:00Z", execution, readRepositoryFile: path => readFileSync(path),
+    evidenceDirectory: join(root, "input"), gateOutputDirectory: decision.out, needs: JSON.stringify(allSucceeded()),
+  });
+  writeReport(generated, withoutAi, {dashboardArtifact: "quality-report-456-2"}, null);
+  assert.deepEqual(readdirSync(withoutAi).sort(), ["dashboard.html", "quality-report.json", "summary.md"]);
+  assert.ok(!readFileSync(join(withoutAi, "summary.md"), "utf8").includes("ai-context.json"));
 });
 
 test("I07-08 report CLI does not modify gate input or output", t => {
@@ -360,9 +386,11 @@ test("I07-10 raw report content and secret markers never reach report outputs", 
   const tap = join(dirOf("product-unit"), "unit.tap");
   writeFileSync(tap, readFileSync(tap, "utf8").replace("TAP version 13\n", "TAP version 13\n# Subtest: synthetic-secret extra\nnot ok 99 - synthetic-secret extra\n"));
   const needs = {...allSucceeded(), "product-unit": {result: "failure", outputs: {}}};
-  const {json, markdown, html} = report(gate(needs).out, needs);
+  const {json, markdown, html, out} = report(gate(needs).out, needs);
   assert.equal(scopeOf(json!, "product-unit").observed.Failed, 1);
-  for (const output of [JSON.stringify(json), markdown!, html!]) {
+  // AI向け ai-context.json にも、Raw出力・未知のTest名・秘密値を出さない。
+  const aiText = readFileSync(join(out, "ai-context.json"), "utf8");
+  for (const output of [JSON.stringify(json), markdown!, html!, aiText]) {
     assert.ok(!output.includes("synthetic-secret"));
     assert.ok(!output.includes("hunter2"));
     assert.ok(!output.includes("postgres://"));
@@ -406,3 +434,24 @@ test("I07-11 report artifact link is shown only for a saved artifact of the same
   assert.equal(invalid.stderr, "REPORT_ARTIFACT_NOTICE_FAILED\n");
 });
 
+test("I07-12 committed snapshots from earlier phases still render without guessing new fields", () => {
+  // Phase 5 / 5.1 の Snapshot（docs/evidence/phase5/）には Phase 5.2 の項目（Test Case別の観測集計など）がない。
+  // 新しいFormatterでも読めること、判定を変えないこと、ない項目を推測で数えないことを確認する。
+  const index = JSON.parse(readFileSync("docs/evidence/phase5/index.json", "utf8"));
+  const files = index.runs.flatMap((run: {file?: string}) => run.file ? [run.file] : []);
+  assert.ok(files.length >= 4);
+  for (const file of files) {
+    const snapshot: QualityReport = JSON.parse(readFileSync(join("docs/evidence/phase5", file), "utf8"));
+    assert.equal(snapshot.totals.testCaseObserved, undefined, file);
+    const markdown = renderMarkdown(snapshot);
+    const gate = snapshot.gate.decision === "PASS" ? "✅ Quality Gate: PASS" : "❌ Quality Gate: FAIL";
+    assert.ok(markdown.startsWith("# " + gate + "\n"), file);
+    assert.ok(markdown.includes("**" + snapshot.totals.verifiedItems + " / " + snapshot.totals.requiredItems + "** 保証確認済み"), file);
+    // Test Case別の集計がないSnapshotでは、実行結果の表を推測で作らない。
+    assert.ok(!markdown.includes("| Test Case |"), file);
+    assert.ok(renderHtml(snapshot).includes("Quality Gate: " + snapshot.gate.decision), file);
+    const ai = JSON.parse(renderAiContext(snapshot));
+    assert.equal(ai.decision.qualityGate, snapshot.gate.decision, file);
+    assert.equal(ai.summary.testCases.observed, null, file);
+  }
+});
