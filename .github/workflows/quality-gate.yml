@@ -625,7 +625,8 @@ jobs:
           REPORT_ARTIFACT_OUTCOME: ${{ steps.retain-report.outcome }}
           REPORT_ARTIFACT_URL: ${{ steps.retain-report.outputs.artifact-url }}
           REPORT_ARTIFACT_NAME: quality-report-${{ github.run_id }}-${{ github.run_attempt }}
-        run: node --experimental-strip-types verification/report/artifact-notice.ts >> "$GITHUB_STEP_SUMMARY"
+        # 同じ1行をJobログにも出す（Summaryの内容はAPIから読めないため、追記した内容をログで確認できるようにする）。
+        run: node --experimental-strip-types verification/report/artifact-notice.ts | tee -a "$GITHUB_STEP_SUMMARY"
       # always() keeps this job running on cancellation; without this step a
       # cancelled run could finish with every step skipped and report success.
       - name: Enforce gate outcome
