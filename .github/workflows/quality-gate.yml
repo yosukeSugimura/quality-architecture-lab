@@ -579,7 +579,8 @@ jobs:
           REPORT_OUTPUT: ${{ runner.temp }}/quality-report
         run: |
           mkdir -p "$REPORT_OUTPUT"
-          node --experimental-strip-types verification/report/cli.ts
+          echo "PROBE: forced reporting failure (Phase 5 report probe, never merged)"
+          exit 1
       # Reportを作れた場合はそのSummaryを、作れなかった場合はGate自身の summary.md を表示する。
       - name: Publish bounded summary
         if: ${{ !cancelled() }}
