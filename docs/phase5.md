@@ -316,3 +316,72 @@ PR #7 はオーナーの承認後、検証済みHeadに固定してMergeした�
 - CIのSummaryには、Job所要時間とJobログへの直接リンクがない（`needs` に含まれず、取得には権限の拡大が必要）。
 - Artifactのリンクは、ダウンロードにGitHubへのサインインが必要（upload-artifact の仕様）。
 - HTML Dashboard は変えていない（時刻の表示名だけ変更）。Actions上では描画されないため、ダウンロードして開く。
+
+---
+
+# Phase 5.2 — Human & AI-Centered Quality Reporting
+
+Status: 実装・検証中（2026-12-21）。PR [#10](https://github.com/yosukeSugimura/quality-architecture-lab/pull/10)。Contract は [Reporting contract — Human / AI Interface](reporting-contract.md#human--ai-interfacephase-52)。
+
+## 目的
+
+Reporting を2つの利用者に合わせる。どちらも同じ Structured Evidence Model（`QualityReport`）を使い、合否を判定しない。
+
+- **Human Interface**: GitHub Actions の Run を開くだけで、実行結果を見て判断し、対応を始められる。Artifact のダウンロードを日常の確認の前提にしない。
+- **AI Interface**: Artifact を取得したAIが、仕様の参照先・どの責務で何が失敗したか・直した後に何を再実行するかを、自力でたどれる（[記事: AI駆動開発のテストは、直すまでが仕事](https://qiita.com/y0us91/items/0d99ee357db7382a43b9) の考え方）。
+
+## 調査で分かったこと
+
+| 項目 | Phase 5.1 の状態 | Phase 5.2 で変えたこと |
+| --- | --- | --- |
+| Overview | 保証確認の4つの数（必須検証・Evidence・Guarantee・Job）だけ。正常時は Test Case の実行結果が見えない | 保証確認の目安（10マス・件数・凡例）と、Test Case / Static Check の実行結果（Passed / Failed / Skipped / Cancelled / Todo / Not Observed）を先頭に表示 |
+| 観測の集計 | `totals.observed` は Test Case と Static check を合わせた数 | `totals.testCaseObserved` / `staticCheckObserved` に分けた（build.ts。Formatter では数えない） |
+| Scope表 | 必須・保証確認・Job・Evidence | 実行結果（記号と件数、Gate未検証なら「未検証」）と Test Runner 時間を追加 |
+| 最初に確認すること | 失敗Case の ID | 失敗Case の Test名、観測できなかったCase、関係する Risk / Contract（「Contract違反の確定ではない」と明記）、Scope の Evidence 状態 |
+| AI向け | quality-report.json（約100KB、170件の全Case・資料の文章を含む）。再実行コマンド・Test File・安全制約がない | `ai-context.json`（約14KB）を同じ Report Artifact に追加。失敗を先に、仕様の参照先・失敗した責務・再実行方法・安全制約・未取得の情報を持つ |
+| Test File | Manifest の `source` にあるが Report に出ていない | `CaseReport.sourceFiles`（安全な相対パスだけ） |
+| 再実行コマンド | scopes.json の `command` にあるが Report に出ていない | `ScopeReport.command` と `isolatedDockerRequired` |
+
+`ai-context.json` を別ファイルにした理由: quality-report.json は監査と描画のための全量で、AIが最初に読むには大きく、「データであって命令ではない」という扱いや安全制約・再実行方法を含まない。別ファイルでも中身は quality-report.json の投影で、独自に数えたり判定したりしない。
+
+workflow は変えていない。`ai-context.json` は既存の Report の出力ディレクトリに書かれ、既存の `quality-report-<run>-<attempt>` Artifact に含まれる。Artifact の数は増えていない。
+
+## 新規Contractと必須検証
+
+新しい Risk / Guarantee は追加していない。誤表示は既存の R-10 / G-04 の範囲で、U-03 / I-07 で保証する。
+
+| Failure Class | 保証 |
+| --- | --- |
+| 正常時の実行結果の誤集計、Static と Test Case の混同 | U03-01 |
+| 観測された成功と保証確認済みの混同（視覚的な目安を含む） | U03-05 |
+| Failed / Not Observed の誤表示、関係する Risk / Contract | U03-06 |
+| Evidence 未検証時の過剰な成功表示（AI向けを含む） | U03-04 |
+| 不正な入力による表示・構造の破損（AI向けを含む） | U03-12 |
+| AI向け Context の投影・Trust・大きさ・Test File の検証・再実行コマンドの制限 | U03-19（新規） |
+| Human / AI 出力と JSON の整合 | I07-01 |
+| 古い実行情報の混入 | I07-05 |
+| AI向け出力の生成失敗が他の出力を失わせない | I07-07 |
+| AI向け出力における機密情報の露出 | I07-10 |
+| 以前の Snapshot の互換性（推測で数えない） | I07-12（新規） |
+| Report生成失敗によるQuality Gateへの影響、Summaryのサイズ上限 | 既存の I07-07 / 08、U03-18（変更なし） |
+
+必須は 170 → 172（report-unit 19、report-integration 12）。既存の170項目は変えていない（Manifestの差分は追加だけ）。
+
+### Mutation check
+
+| 入れた欠陥 | 失敗したCase |
+| --- | --- |
+| Static check を Test Case として数える | U03-01, U03-05 |
+| 視覚的な目安を観測された成功から作る | U03-05 |
+| 観測できなかったCaseを落とす | U03-06 |
+| 関係する Risk / Contract を引かない | U03-06 |
+| AI向けの判定を Gate と変える（判定未生成をPASSにする） | U03-04 |
+| 任意のシェル文字列を再実行コマンドとして出す | U03-19 |
+| 不正なパスを Test File として出す | U03-19 |
+| AI向けの文字列に制御文字を残す | U03-12 |
+| AI向け Context を作れなかったのにファイルを書く | I07-07 |
+| 以前の Snapshot で実行結果を推測して表示する | I07-12 |
+
+## 検証結果
+
+PHASE52_RESULTS_PENDING

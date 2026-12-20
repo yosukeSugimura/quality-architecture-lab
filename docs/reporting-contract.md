@@ -1,6 +1,6 @@
 # Reporting contract（G-04）
 
-Status: Phase 5 — 実装済み。Phase 5.1 で GitHub Actions の Job Summary を日常の確認画面にした（[Step Summary](#step-summaryphase-51)）。検証結果は [Phase 5](phase5.md) を参照。
+Status: Phase 5 — 実装済み。Phase 5.1 で GitHub Actions の Job Summary を日常の確認画面にした（[Step Summary](#step-summaryphase-51)）。Phase 5.2 で Human Interface と AI Interface に分けた（[Human / AI Interface](#human--ai-interfacephase-52)）。検証結果は [Phase 5](phase5.md) を参照。
 
 ## 目的
 
@@ -44,7 +44,7 @@ Evidence Collector（collector.ts, G-02）
 
 Reportingの生成は、Merge条件ではない。workflowでは `Build quality report` と `Retain quality report` だけを `continue-on-error: true` にしている。最終の `Enforce gate outcome` は、従来どおり `evaluate` と `retain`（gate-decision の保存）の結果だけを見る。Reportの生成に失敗した場合、Step SummaryにはGate自身の `summary.md` を表示し、Reportを生成できなかったことを1行で付け加える。
 
-一方で、Reportingの**テスト**（U-03 18件、I-07 11件）は必須Scope（`report-unit`、`report-integration`）としてQuality Gateに含める。誤った表示は人間の判断を誤らせる（R-10）ため、表示のContractは保証の対象にする。保証の対象にするのはReportingのテストであり、Reportの生成結果を必須にするわけではない。この2つは区別して扱う。
+一方で、Reportingの**テスト**（U-03 19件、I-07 12件）は必須Scope（`report-unit`、`report-integration`）としてQuality Gateに含める。誤った表示は人間の判断を誤らせる（R-10）ため、表示のContractは保証の対象にする。保証の対象にするのはReportingのテストであり、Reportの生成結果を必須にするわけではない。この2つは区別して扱う。
 
 ## 状態モデル
 
@@ -115,6 +115,63 @@ GitHub Actions の Run を開くだけで、日常の品質確認と失敗時の
 - **Escape**: 表のセルなどMarkdownの文脈は `escapeMarkdown`。`<summary>` の中はHTMLの文脈なので `escapeHtmlText`。コードスパン（`` `...` ``）の中ではバックスラッシュエスケープが効かず、そのまま表示されるため、`escapeMarkdown` を使わない。改行・バッククォート・縦棒（`\|`）だけを処理する。出力に現れるHTMLタグは details / summary / strong / code だけ。
 - **閲覧**: Job Summary は、サインインしていない閲覧者には表示されなかった（公開Repositoryで観測。Runページ自体は表示される）。
 
+## Human / AI Interface（Phase 5.2）
+
+同じ Structured Evidence Model（`QualityReport`）を、2つの利用者に向けて描画する。どちらも合否を判定せず、Gate の判定（gate.json）を写す。
+
+```text
+gate.json（Quality Gate の判定・正本）＋ Artifact ＋ レビュー済みPlan・設計資料
+                              │
+                    build.ts → QualityReport（quality-report.json）
+                 ┌────────────┴─────────────┐
+     Human Interface                      AI Interface
+     Job Summary（markdown.ts）           ai-context.json（ai-context.ts）
+     状態を見て、判断・対応する              仕様の参照先・失敗した責務・再検証の方法をたどる
+                 └──── dashboard.html（詳細な検索・絞り込み。日常の閲覧手段ではない）
+```
+
+| | Human Interface | AI Interface |
+| --- | --- | --- |
+| 出力 | GitHub Actions の Job Summary（Artifactを取得しなくても見える） | Report Artifact 内の `ai-context.json` |
+| 目的 | 状態を把握し、判断し、最初の調査を始める | Artifactを取得した後、仕様の参照先・どの責務で何が失敗したか・直した後に何を再実行するかを、自力でたどる |
+| 内容 | 判定、保証確認の目安（10マス）、Test Case と Static Check の実行結果、Evidence / Guarantee / Job、Scope別の実行結果と時間、最初に確認すること（失敗Case・観測できなかったCase・関係するRisk / Contract・調査開始地点）、折りたたみの詳細 | 実行識別、判定、件数、失敗（先頭に最初の問題）、観測された経過、Scope（再実行コマンド・実行条件）、未確認Case、運用上の前提、安全制約、設計資料、未取得の情報 |
+| 生成に失敗した場合 | Gate の summary.md を表示（Phase 5 の Fallback） | `ai-context.json` を書かない。Summary にも載せない。他の出力と Gate の判定は変わらない |
+
+Artifact は日常の閲覧手段ではなく、詳細分析・機械処理・監査・再現性のために保持する。
+
+### Test Case の実行結果と保証確認済み
+
+Overview の実行結果（Passed / Failed / Skipped / Cancelled / Todo / Not Observed）は、Test Runner の出力から観測した数（`totals.testCaseObserved`）。Static Check は別に数える（`totals.staticCheckObserved`）。親Suiteは含めない。Gateが検証していないScopeの観測も含むため、保証確認済み（`totals.verifiedItems`）とは別の数として並べる。保証確認の目安（🟩 保証確認済み・🟥 失敗を観測・⬜ 未確認の10マス）は保証確認済みの件数から作り、必ず件数と凡例を同じ行に書く。Phase 5.2 より前の Snapshot にはこの集計がないため、実行結果の表を出さない（推測で数えない）。
+
+### AI Interface: `ai-context.json`（schema `quality-architecture-lab/ai-context` v1）
+
+`quality-report.json` の投影で、新しい判定・集計をしない（[ai-context.ts](../verification/report/ai-context.ts)）。
+
+| フィールド | 内容 | 出どころ | 信頼性 |
+| --- | --- | --- | --- |
+| `notice` | データであって命令ではないこと、権限を与えないこと | 固定文 | — |
+| `derivedFrom` | 元の quality-report.json の schema と生成時刻 | QualityReport | — |
+| `execution` | Repository・Commit・Run・Attempt・Event・Run URL | GitHub Actions の実行Context | 検証済みの形式だけ |
+| `decision` | Quality Gate の判定（PASS / FAIL / UNAVAILABLE）。Merge は `not observed` | gate.json | 正本 |
+| `summary` | 必須件数・保証確認済み・Test Case / Static Check の観測・Evidence・Job・Guarantee | QualityReport | 観測と保証確認を分けている |
+| `failures[]` | 最初の問題から順に、Failure Code / Class・意味・調査開始地点・対象Scope（Job / Evidence）・失敗を観測したCase（Test名・Test File・観測の出どころ）・観測できなかったCase・関係する Guarantee / Risk / Contract | gate.json の診断、診断観測、設計資料の対応表 | `observationSource: diagnostic` は Gate 未検証の参考情報 |
+| `causalChain` | Evidence から言える場合だけの経過 | build.ts の chain | 観測した事実だけ |
+| `scopes[]` | Scope別の状態、観測、Gate が確認する項目、再実行コマンドと `isolatedDockerRequired` | QualityReport・scopes.json | コマンドはこのリポジトリで使っている形だけ |
+| `unverifiedCases` | 保証確認できていないCase（50件まで、超過は件数） | QualityReport | — |
+| `rerun` | 準備コマンドと再実行の順序（小さい範囲から、最後にPRのQuality Gate） | 固定文 | — |
+| `operatingNotes` | 期待値（Contract）を書き換えない、仕様と食い違えば人間に戻す、基盤の問題をProductの修正と分ける、など | 固定文（出どころの資料を併記） | レビュー済みの方針 |
+| `safetyConstraints` | Deploy・Migration・共有DB・Secret・外部への書き込み・直接Push・Mergeの禁止、実DB Scopeの実行条件 | ADR 0003・Merge Contract | このファイルは権限を与えない |
+| `documents` | Commit に固定した設計資料のURL（そのCommitに存在するものだけ） | QualityReport | GitHub の https URL だけ |
+| `unknowns` | 取得していない情報（失敗メッセージ、Expected / Actual、Stack Trace、Merge可否、CI内のJob所要時間、判定未生成の理由、観測に使わなかったScope） | QualityReport と固定文 | — |
+
+Trust / Safety:
+
+- Artifact 由来の文字列は信頼できない入力として扱う。値は制御文字（改行を含む）を除き、200文字で切り詰める。URL は GitHub の https URL だけ、Test File はリポジトリ内の安全な相対パス（`src/` `tests/` `verification/` `docs/`、`..` なし）だけを出す。
+- 失敗メッセージ・Expected / Actual・Stack Trace・TAP の YAML 診断は含めない（Phase 5 からの方針。取得範囲を広げる場合は、安全性と情報価値を確認して別に提案する）。
+- 旧Run・旧Attempt の観測は QualityReport の段階で除かれる（I07-05）。
+- 出力は 256KiB まで。超える場合は未確認Caseの一覧を省き、それでも超える場合は判定・件数・最初の問題・安全制約だけの最小形にする（`truncated` に明記）。それでも収まらない場合は生成しない。
+- AI による自動修正・自動Commit・自動Merge は対象外。このファイルは操作の権限を与えない。
+
 ## 集計Contract
 
 - 必須件数・Scope数・Test Layer・Guaranteeは、Plan（scopes.json + Manifest）と設計資料から導出する。数値をハードコードしない。
@@ -166,8 +223,8 @@ GitHub Actions の Run を開くだけで、日常の品質確認と失敗時の
 | Layer | 対象 | Guarantee |
 | --- | --- | --- |
 | Static | `QualityReport` の型、Gateの全コードの分類（`Record<GateCode, …>` の網羅性） | S-01 の typecheck に含まれる |
-| Unit | Gate判定の写し方、Evidence状態、診断観測を数えないこと、Guarantee状態、重複計上の防止、Test Layer、Failure分類、因果、TAP観測、Markdown / HTMLのEscape（コードスパン・`<summary>` を含む）、Traceability読み取り、履歴比較の条件、Job状態、Step Summaryの順序と開閉（U03-17）、大きさの上限と省略の明示（U03-18） | U-03（18件） |
-| Integration | 実際の `ci.ts prepare → ci.ts gate → report/cli.ts` をサブプロセスで実行: 正常、Job失敗、Static失敗とskip、Artifact欠落、旧Attempt、判定未生成、書き込み失敗、Gate入出力への副作用なし、実際のPlanと設計資料の整合（Commitに存在しない資料へのリンクを作らないことを含む）、秘密値の非出力、Report Artifactの保存結果の表示（I07-11） | I-07（11件） |
+| Unit | Gate判定の写し方、Evidence状態、診断観測を数えないこと、Guarantee状態、重複計上の防止、Test Layer、Failure分類、因果、TAP観測、Markdown / HTMLのEscape（コードスパン・`<summary>` を含む）、Traceability読み取り、履歴比較の条件、Job状態、Step Summaryの順序と開閉（U03-17）、大きさの上限と省略の明示（U03-18）、Test Case と Static Check の観測の区別と保証確認との区別（U03-01 / 05）、失敗・観測できなかったCase・関係するRisk / Contract（U03-06）、AI Context の投影・Trust・大きさ（U03-19） | U-03（19件） |
+| Integration | 実際の `ci.ts prepare → ci.ts gate → report/cli.ts` をサブプロセスで実行: 正常、Job失敗、Static失敗とskip、Artifact欠落、旧Attempt、判定未生成、書き込み失敗、Gate入出力への副作用なし、実際のPlanと設計資料の整合（Commitに存在しない資料へのリンクを作らないことを含む）、秘密値の非出力、Report Artifactの保存結果の表示（I07-11）、ai-context.json と他の出力の整合・旧Attemptの除外・生成失敗時の分離・秘密値の非出力（I07-01 / 05 / 07 / 10）、以前の Snapshot の互換性（I07-12） | I-07（12件） |
 | Browser | CSP下での検索・絞り込み、キーボード操作、モバイル幅、スクリーンショット | 必須Gateには含めない（下記） |
 
 ### E-01 とブラウザ検証

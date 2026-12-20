@@ -195,8 +195,10 @@ function scopeEvidenceState(gate: GateRecord, job: string, artifactObserved: boo
 
 // Manifest の source（Test File / Static checkの対象）を、リポジトリ内の安全な相対パスの場合だけ取り出す。
 // Manifestはレビュー済みだが、表示とAI向け出力に使うため、形式を確かめてから使う。
+// 許可するのは src/ tests/ verification/ docs/ の下のファイルと、ルートの設定ファイル（例: tsconfig.json）だけ。
 const safeRepositoryPath = (value: unknown): value is string =>
-  typeof value === "string" && /^(src|tests|verification|docs)\/[A-Za-z0-9_./-]{1,200}$/.test(value) && !value.includes("..");
+  typeof value === "string" && !value.includes("..")
+  && (/^(src|tests|verification|docs)\/[A-Za-z0-9_./-]{1,200}$/.test(value) || /^[A-Za-z0-9_-]{1,64}\.json$/.test(value));
 
 function sourceFilesOf(assigned: AssignedScope, caseId: string): string[] | undefined {
   const entry = assigned.manifest.entries.find(item => item.id === caseId) as {source?: unknown} | undefined;

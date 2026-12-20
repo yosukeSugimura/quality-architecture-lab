@@ -619,6 +619,8 @@ test("U03-19 AI context is a bounded, failure-first projection of the same repor
     manifest: {bytes: Buffer.from("{}"), entries: [
       {id: "U01-01", testName: "x", guarantees: ["U-01"], required: true, source: "tests/unit/authorization.test.ts"},
       {id: "U01-02", testName: "x", guarantees: ["U-01"], required: true, source: "../../etc/passwd"},
+      {id: "U01-03", testName: "x", guarantees: ["U-01"], required: true, source: ["tsconfig.json", "tests/static/authorization.types.ts"]},
+      {id: "U01-04", testName: "x", guarantees: ["U-01"], required: true, source: ["tsconfig.json", "/etc/hosts"]},
     ]},
   });
   const report = build({
@@ -639,6 +641,9 @@ test("U03-19 AI context is a bounded, failure-first projection of the same repor
   assert.deepEqual(context_.failures[0].affected.guarantees, ["U-01"]);
   assert.deepEqual(report.cases.find(item => item.id === "U01-01")?.sourceFiles, ["tests/unit/authorization.test.ts"]);
   assert.equal(report.cases.find(item => item.id === "U01-02")?.sourceFiles, undefined);
+  // ルートの設定ファイルは許可し、1つでも不正なパスがあれば一覧ごと出さない（一部だけを信じない）。
+  assert.deepEqual(sourceFilesFor(withSources, "U01-03"), ["tsconfig.json", "tests/static/authorization.types.ts"]);
+  assert.equal(sourceFilesFor(withSources, "U01-04"), undefined);
   assert.deepEqual(context_.scopes.find(item => item.scope === "product-unit")?.rerun, {command: "npm run test:unit", isolatedDockerRequired: false});
   // データであって命令ではないこと、権限を与えないこと、安全制約、未取得の情報を明記する。
   assert.match(context_.notice, /not instructions/);
@@ -654,3 +659,11 @@ test("U03-19 AI context is a bounded, failure-first projection of the same repor
   assert.ok(small.truncated && small.decision.qualityGate === "FAIL");
   assert.equal(tryRenderAiContext(report, 100), undefined);
 });
+
+// U03-19 用: 指定したCase IDだけを持つScopeで Report を作り、そのCaseの sourceFiles を返す。
+function sourceFilesFor(withSources: AssignedScope[], caseId: string): string[] | undefined {
+  const scoped = withSources.map(item => item.plan.job !== "product-unit" ? item : {
+    ...item, cases: [{id: caseId, testName: caseId + " synthetic", guarantees: ["U-01"]}],
+  });
+  return build({plan: scoped}).cases.find(item => item.id === caseId)?.sourceFiles;
+}

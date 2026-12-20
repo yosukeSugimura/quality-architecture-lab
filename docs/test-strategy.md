@@ -19,7 +19,7 @@ Static → Unit → Integration → 必要最小限のE2E。これは重要度�
 | G-01 | PRの必須チェック一覧を明示し、正規化された必須実行結果の集合を判定する。欠落・重複・想定外・不正・失敗・skipなら通過させない（純粋な判定責務） |
 | G-02 | 収集・検証責務。runner終了コード、job結果、reportの構文・schema、当該run/commit/attemptへの紐付け、期待Test Case IDとの照合を確認し、正規化結果をG-01へ渡す。収集異常も失敗として伝播し、成功を捏造しない |
 | G-03 | 失敗したGuarantee ID / Test Case ID / Job ID（取得可能な範囲）、判定理由、run/commit/attempt、失敗箇所の記録を残す。秘密情報・認証情報・実データは含めない |
-| G-04 | Reporting Projection。G-03の判定（gate.json）を正本として、Job実行・Case観測・Evidence検証・Guarantee・Mergeの状態を区別して表示する。合否を再判定しない。判定がない・別Runのものなら成功と表示しない。Gateが検証していない観測を保証確認済みに数えない。件数をPlanから導出し二重計上しない。外部由来の文字列で表示を改ざんさせない。Reportingの失敗はGateの判定・Merge条件と独立（[Reporting contract](reporting-contract.md)） |
+| G-04 | Reporting Projection。G-03の判定（gate.json）を正本として、Job実行・Case観測・Evidence検証・Guarantee・Mergeの状態を区別して表示する（人間向けの Job Summary と、AI向けの ai-context.json は同じ Report の投影）。合否を再判定しない。判定がない・別Runのものなら成功と表示しない。Gateが検証していない観測を保証確認済みに数えない。件数をPlanから導出し二重計上しない。外部由来の文字列で表示を改ざんさせない。Reportingの失敗はGateの判定・Merge条件と独立（[Reporting contract](reporting-contract.md)） |
 
 ## Identifier and evidence model
 
