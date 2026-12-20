@@ -1,6 +1,6 @@
 # Reporting contract（G-04）
 
-Status: Phase 5 — 実装済み。検証結果は [Phase 5](phase5.md) を参照。
+Status: Phase 5 — 実装済み。Phase 5.1 で GitHub Actions の Job Summary を日常の確認画面にした（[Step Summary](#step-summaryphase-51)）。検証結果は [Phase 5](phase5.md) を参照。
 
 ## 目的
 
@@ -44,7 +44,7 @@ Evidence Collector（collector.ts, G-02）
 
 Reportingの生成は、Merge条件ではない。workflowでは `Build quality report` と `Retain quality report` だけを `continue-on-error: true` にしている。最終の `Enforce gate outcome` は、従来どおり `evaluate` と `retain`（gate-decision の保存）の結果だけを見る。Reportの生成に失敗した場合、Step SummaryにはGate自身の `summary.md` を表示し、Reportを生成できなかったことを1行で付け加える。
 
-一方で、Reportingの**テスト**（U-03 16件、I-07 10件）は必須Scope（`report-unit`、`report-integration`）としてQuality Gateに含める。誤った表示は人間の判断を誤らせる（R-10）ため、表示のContractは保証の対象にする。保証の対象にするのはReportingのテストであり、Reportの生成結果を必須にするわけではない。この2つは区別して扱う。
+一方で、Reportingの**テスト**（U-03 18件、I-07 11件）は必須Scope（`report-unit`、`report-integration`）としてQuality Gateに含める。誤った表示は人間の判断を誤らせる（R-10）ため、表示のContractは保証の対象にする。保証の対象にするのはReportingのテストであり、Reportの生成結果を必須にするわけではない。この2つは区別して扱う。
 
 ## 状態モデル
 
@@ -85,6 +85,31 @@ collectorは、Jobが成功しなかったScopeのTAPを読まずに失敗とす
 - 当該 Commit / Run / Attempt / Job と run.json が完全一致する場合だけ読む。旧Attemptや別RunのEvidenceは混ぜない。
 - 読むのは、Manifestに載っている既知のTest名の結果行、`duration_ms`、`failureType: 'cancelledByParent'`、`PostgreSQL server_version_num` だけ。失敗メッセージ、YAML診断の中身、未知のTest名は出力しない。
 - 結果は「診断観測（未検証）」と表示し、保証確認済みには数えない。
+
+## Step Summary（Phase 5.1）
+
+GitHub Actions の Run を開くだけで、日常の品質確認と失敗時の初期調査を終えられるようにする。HTML Dashboard は検索・絞り込み用の補助とする。Formatter（[markdown.ts](../verification/report/markdown.ts)）は `QualityReport` を並べて書くだけで、合否・集計・Guarantee状態・Failure分類・因果を作らない。
+
+| 順 | Section | 表示 | 内容 |
+| ---: | --- | --- | --- |
+| 1 | Quality Overview | 常に | 判定、必須検証・Evidence・Guarantee・Job の4つの数。FAIL時は内訳（保証確認済みとCaseの観測を別に書く）。対象外（Conditional）、Merge可否を断定しない文、Commit / Run / Attempt |
+| 2 | 最初に確認すること | FAIL・判定未生成 | Failure Class、対象Scope（Job状態つき）、失敗を観測したCase（診断観測・未検証）、確認できなくなるGuarantee、調査開始地点 |
+| 3 | 観測された経過 | 因果をEvidenceから言えるとき | build.ts の chain をそのまま番号付きで |
+| 4 | Scope別の検証状態 | 常に | 全Scopeを1つの表で。合計行つき。FAILでは問題のあるScopeを先に、Case観測とGate診断の列を追加 |
+| 5 | Failure Diagnostics | FAIL（開く） | 最初の問題以外の問題と、gate.json の診断（Reason Code・Scope・Case・Guarantee） |
+| 6 | Guarantee Matrix | 折りたたみ。確認できていないGuaranteeがあれば開く | 確認できていないGuaranteeを先に、対象外を最後に。分母に対象外を含めない。Guarantee別の件数は合計しない |
+| 7 | Test Layer Distribution | 折りたたみ | Test Layer別の必須・保証確認。E2E は Conditional。比率は品質スコアではない |
+| 8 | 個別の検証結果 | 折りたたみ。失敗・cancelを観測したScopeだけ開く | Scopeごとに Case・Test名・Guarantee・観測・保証。開いたScopeでは失敗したCaseだけを先に見せ、残りは閉じた入れ子にする。診断観測の成功には ✅ を付けない |
+| 9 | Evidence Details | 折りたたみ | 識別情報、Gate判定、Runtime、Scope別の Manifest・Job・Evidence・Gateが確認する項目（`gateChecks`）・Test時間 |
+| 10 | 詳細レポート | 常に | Runへのリンク、Report Artifact名と中身、Commitに固定した設計資料へのリンク、ポートフォリオのSnapshotとの区別 |
+
+- 同じ問題を2つのSectionに出さない（最初の問題は Failure Diagnostics に重複させない）。
+- `gateChecks` は、Gate（collector.ts）がそのScopeで確認する項目をPlanから導出したもの。Evidence が Valid のときだけ「すべて確認済み」を意味し、それ以外では確認済みと扱わない。
+- **大きさの上限**: GitHub の Job Summary は 1 step あたり 1MiB まで（超えるとSummaryのuploadが失敗する。stepやJobの結果は変わらない）。既定の予算は 900KiB。超える場合は、個別の検証結果を「未確認のCaseだけ」→「省略」の順に減らし、省略した件数と完全なReportの場所を書く。判定・件数・最初に確認することは削らない。1つの値（Test名など）は160文字で切り詰める。
+- **Report Artifactへの導線**: summary.md は Artifact の保存より前に作られるため、保存できたかどうかを書かない。保存stepの後の「Publish report location」step（[artifact-notice.ts](../verification/report/artifact-notice.ts)）が1行を追記する。保存できた場合だけ upload-artifact の出力 `artifact-url` にリンクし、当該Repository・当該RunのURL以外にはリンクしない。保存できなかった場合は「保存されていません」と書く。追加の権限は使わない。
+- **設計資料へのリンク**: 検証対象のCommitに固定する。そのCommitに存在しない資料へのリンクは作らない。
+- **Escape**: 表のセルなどMarkdownの文脈は `escapeMarkdown`。`<summary>` の中はHTMLの文脈なので `escapeHtmlText`。コードスパン（`` `...` ``）の中ではバックスラッシュエスケープが効かず、そのまま表示されるため、`escapeMarkdown` を使わない。改行・バッククォート・縦棒（`\|`）だけを処理する。出力に現れるHTMLタグは details / summary / strong / code だけ。
+- **閲覧**: Job Summary は、サインインしていない閲覧者には表示されなかった（公開Repositoryで観測。Runページ自体は表示される）。
 
 ## 集計Contract
 
@@ -137,8 +162,8 @@ collectorは、Jobが成功しなかったScopeのTAPを読まずに失敗とす
 | Layer | 対象 | Guarantee |
 | --- | --- | --- |
 | Static | `QualityReport` の型、Gateの全コードの分類（`Record<GateCode, …>` の網羅性） | S-01 の typecheck に含まれる |
-| Unit | Gate判定の写し方、Evidence状態、診断観測を数えないこと、Guarantee状態、重複計上の防止、Test Layer、Failure分類、因果、TAP観測、Markdown / HTMLのEscape、Traceability読み取り、履歴比較の条件、Job状態 | U-03（16件） |
-| Integration | 実際の `ci.ts prepare → ci.ts gate → report/cli.ts` をサブプロセスで実行: 正常、Job失敗、Static失敗とskip、Artifact欠落、旧Attempt、判定未生成、書き込み失敗、Gate入出力への副作用なし、実際のPlanと設計資料の整合、秘密値の非出力 | I-07（10件） |
+| Unit | Gate判定の写し方、Evidence状態、診断観測を数えないこと、Guarantee状態、重複計上の防止、Test Layer、Failure分類、因果、TAP観測、Markdown / HTMLのEscape（コードスパン・`<summary>` を含む）、Traceability読み取り、履歴比較の条件、Job状態、Step Summaryの順序と開閉（U03-17）、大きさの上限と省略の明示（U03-18） | U-03（18件） |
+| Integration | 実際の `ci.ts prepare → ci.ts gate → report/cli.ts` をサブプロセスで実行: 正常、Job失敗、Static失敗とskip、Artifact欠落、旧Attempt、判定未生成、書き込み失敗、Gate入出力への副作用なし、実際のPlanと設計資料の整合（Commitに存在しない資料へのリンクを作らないことを含む）、秘密値の非出力、Report Artifactの保存結果の表示（I07-11） | I-07（11件） |
 | Browser | CSP下での検索・絞り込み、キーボード操作、モバイル幅、スクリーンショット | 必須Gateには含めない（下記） |
 
 ### E-01 とブラウザ検証

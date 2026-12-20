@@ -495,5 +495,18 @@
    "comparableGroups": 0,
    "candidates": []
   }
- }
+ },
+ "corrections": [
+  {
+   "date": "2026-12-20",
+   "phase": "5.1",
+   "what": "run-*.json を同じダウンロード済みArtifactから Phase 5.1 のReporting Engineで再生成した。Gate判定・件数・状態・識別情報は変わっていない（フィールド単位の差分で確認）。",
+   "changes": [
+    "Phase 4 の3 Run: 当時のCommitに存在しない docs/reporting-contract.md へのリンクを削除（Phase 5 Nit 1）",
+    "generatedAt: Phase 5 では手入力した固定値（2026-12-20T11:30:00Z）だったため、Snapshotを実際に作成した時刻に置き換え。表示名も「Snapshot作成」とした（Phase 5 Nit 2）",
+    "scopes[].gateChecks を追加（GateがそのScopeで確認する項目。Planから導出）"
+   ],
+   "previousVersion": "git show 34d9817:docs/evidence/phase5/<file>"
+  }
+ ]
 }

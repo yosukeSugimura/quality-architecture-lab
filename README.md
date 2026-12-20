@@ -24,6 +24,7 @@
 | 4 C | 8 Jobを統合したQuality Gate（必須141項目） | Complete — 同一commit・単一Runで141/141成功、9 Artifact独立検証 [C](docs/phase4-c.md) |
 | 4 D | Merge Contract（PR必須Check + Ruleset） | Complete — 実GitHub上で、古い成功のみ・未検証revision・失敗/cancel・admin直接pushのMerge拒否と、成功後のMerge許可を確認 [D](docs/phase4-d.md) |
 | 5 | Human-Centered Quality Observability（Reporting G-04: Step Summary・HTML Dashboard・Traceability・Failure Explorer・履歴） | [Phase 5](docs/phase5.md) / [Reporting contract](docs/reporting-contract.md) |
+| 5.1 | GitHub Actions Native Reporting（Job Summaryだけで日常の確認と初期調査を終えられるようにする） | [Phase 5.1](docs/phase5.md#phase-51--github-actions-native-reporting) |
 
 **Merge Enforcementは有効です。** `main` にはRuleset（必須Check `quality-gate`、最新revision必須、管理者を含めbypassなし）を適用しています。すべての変更はPRを経由し、Quality Gateが成功した場合にだけMergeできます。
 
@@ -43,7 +44,7 @@
 | 8 | [quality-gate.yml](.github/workflows/quality-gate.yml) | 10の検証Jobと最終判定、判定後のReport生成の構成 |
 | 9 | [Phase 4 D](docs/phase4-d.md) | Merge Contractと、実GitHub上で確認したMerge拒否 |
 | 10 | [Phase 4 C](docs/phase4-c.md) / [docs/evidence/](docs/evidence/) | 実際の検証結果（Run・Artifact・ハッシュ） |
-| 11 | [Reporting contract](docs/reporting-contract.md) → [build.ts](verification/report/build.ts) → [markdown.ts](verification/report/markdown.ts) / [html.ts](verification/report/html.ts) | Gateの判定を人間向けに写す方法（状態モデル・集計・Failure表示）と、再判定しない境界 |
+| 11 | [Reporting contract](docs/reporting-contract.md) → [build.ts](verification/report/build.ts) → [markdown.ts](verification/report/markdown.ts) / [html.ts](verification/report/html.ts) | Gateの判定を人間向けに写す方法（状態モデル・集計・Failure表示・Step Summaryの並べ方）と、再判定しない境界 |
 | 12 | [Phase 5](docs/phase5.md) / [docs/evidence/phase5/](docs/evidence/phase5/) | Reportingの検証結果、実Runから再構成したSnapshotとスクリーンショット |
 
 ## Product と Architecture
@@ -67,7 +68,7 @@ flowchart LR
     R[Risk R-01..R-10] --> C[Contract C-01..C-09<br/>G-01..G-04]
     C --> G[Guarantee ID<br/>S-01 U-01 I-01..I-05 U-02 I-06 U-03 I-07]
     G --> L[Test Layer<br/>Static / Unit / Integration]
-    L --> M[Manifest<br/>必須項目 167]
+    L --> M[Manifest<br/>必須項目 170]
     M --> J[CI Job 10]
     J --> E[Evidence<br/>run.json / TAP / exit / runtime]
     E --> Q[Quality Gate]
@@ -84,7 +85,7 @@ flowchart LR
 | R-04 不正入力の永続化 | I-04 | HTTP + 実DB | 31 |
 | R-05 DB失敗・結果不明を成功扱い | I-05 | port注入 + 実DBトランザクション失敗 | 6 |
 | R-07 必須検証が未実行でもCI成功 | U-02, I-06 | Unit, Tooling integration | 18 + 28 |
-| R-10 品質状態の誤表示（不完全なEvidenceを成功と表示等） | U-03, I-07 | Unit, Tooling integration | 16 + 10 |
+| R-10 品質状態の誤表示（不完全なEvidenceを成功と表示等） | U-03, I-07 | Unit, Tooling integration | 18 + 11 |
 | 検証環境への誤接続（ADR 0003） | Infrastructure Safety | 実DB（所有・識別・Cleanup） | 11 |
 | R-09 UIの誤表示 | E-01 | E2E | Conditional（UI未導入のため対象外） |
 
@@ -120,14 +121,14 @@ flowchart LR
     ST --> SA[safety 11 + audit]
     ST --> GU[gate-unit 18]
     ST --> GI[gate-integration 28]
-    ST --> RU[report-unit 16]
-    ST --> RI[report-integration 10]
+    ST --> RU[report-unit 18]
+    ST --> RI[report-integration 11]
     PU & HP & RD & DF & SA & GU & GI & RU & RI --> QG{{quality-gate<br/>if: always}}
     ST --> QG
     QG -.判定の後.-> RP[quality report<br/>Merge条件ではない]
 ```
 
-必須件数とScopeは [scopes.json](verification/gate/scopes.json) とManifestから導出します（Phase 4時点は8 Scope・141件。Phase 5でReportingの自己検証26件を加え、10 Scope・167件）。各Jobは、隔離されたGitHub-hosted runner、固定Node 22.24.0、`npm ci --ignore-scripts`、`contents: read`、SHA固定Actionで実行し、`evidence-<job>-<run>-<attempt>` を出力します。最終Gateは、Gate自身が出す成功の申告を信用しません。代わりに次を独立に照合します（[ci.ts](verification/gate/ci.ts)、[collector.ts](verification/gate/collector.ts)、[decision.ts](verification/gate/decision.ts)）。
+必須件数とScopeは [scopes.json](verification/gate/scopes.json) とManifestから導出します（Phase 4時点は8 Scope・141件。Phase 5でReportingの自己検証26件を加えて10 Scope・167件、Phase 5.1で3件を加えて170件）。各Jobは、隔離されたGitHub-hosted runner、固定Node 22.24.0、`npm ci --ignore-scripts`、`contents: read`、SHA固定Actionで実行し、`evidence-<job>-<run>-<attempt>` を出力します。最終Gateは、Gate自身が出す成功の申告を信用しません。代わりに次を独立に照合します（[ci.ts](verification/gate/ci.ts)、[collector.ts](verification/gate/collector.ts)、[decision.ts](verification/gate/decision.ts)）。
 
 ```mermaid
 flowchart TD
@@ -137,7 +138,7 @@ flowchart TD
     D[manifest・lockfileのbytes / exit / static] -->|不一致・非0| F
     T[TAP: plan・番号・親Suite・集計<br/>skip・todo・bailout・重複・想定外] -->|不正| F
     R[DB runtime・Cleanup・物理置換の診断] -->|欠落| F
-    A & B & C & D & T & R -->|全一致| P[G-01 decide: Scopeごとに期待Case = 観測Case pass<br/>10 Scope計167] --> OK[PASS]
+    A & B & C & D & T & R -->|全一致| P[G-01 decide: Scopeごとに期待Case = 観測Case pass<br/>10 Scope計170] --> OK[PASS]
     F --> X[固定コードのみの gate.json / summary.md<br/>非0終了]
 ```
 
@@ -147,10 +148,20 @@ GitHubは、条件によってskipされたJobをRequired Check上「Success」�
 
 Quality Gateの判定（gate.json）を正本として、Reporting Engine（[verification/report/](verification/report/)）が人間向けの3つの出力を作ります。合否は再判定しません。Reportの生成はMerge条件ではなく（`continue-on-error`）、Reportingのテスト（U-03 / I-07）が必須検証です。
 
+### GitHub Actionsで品質状態を確認する
+
+PRのChecksから **Quality Gate** のRunを開き、**Summary** の `quality-gate` を見ます（Job Summaryの表示にはGitHubへのサインインが必要です）。日常の確認と失敗時の初期調査は、ここで完結するように並べています。
+
+1. 一番上: 判定（PASS / FAIL / 判定未生成）と、必須検証・Evidence・Guarantee・Job の4つの数
+2. FAILのとき: **最初に確認すること**（Failure Class・対象Scope・失敗を観測したCase・調査開始地点）と、**観測された経過**
+3. **Scope別の検証状態**: 全Scopeの表（FAILでは問題のあるScopeが先）
+4. 折りたたみ: Failure Diagnostics、Guarantee Matrix、Test Layer Distribution、個別の検証結果（Scope別）、Evidence Details。問題に関係する部分だけ最初から開きます
+5. **詳細レポート**: Run・Report Artifact（保存できた場合だけリンク）・Commitに固定した設計資料
+
 | 出力 | 用途 |
 | --- | --- |
-| Step Summary | 概要確認。PASSは要約だけ、FAILは「最初に確認すること」と観測された経過を先に出し、正常なScopeは折りたたむ |
-| `dashboard.html`（Artifact `quality-report-<run>-<attempt>`） | 詳細調査。外部通信なし・単一ファイル。Guarantee Matrix、Failure Explorer、Scope / Test Case Explorer（検索・絞り込み）、履歴 |
+| Step Summary | 日常の確認画面。判定・Scope別の状態・最初に確認すること・Guarantee Matrix・Case別の結果・Evidenceの根拠までを表示する |
+| `dashboard.html`（Artifact `quality-report-<run>-<attempt>`） | 補助。ダウンロードしてブラウザで開く詳細調査用。外部通信なし・単一ファイル。Guarantee Matrix、Failure Explorer、Scope / Test Case Explorer（検索・絞り込み）、履歴 |
 | `quality-report.json` | 構造化された状態モデル（schemaVersion 1） |
 
 Job実行・Case観測・Evidence検証・Guarantee・Mergeの状態を区別して表示します。たとえばJobがすべて成功していても、Artifactが欠ければEvidenceは未検証で、Gateは不合格です。Gateが検証していないJobの出力は「診断観測（未検証）」として調査に使えるように表示しますが、保証確認済みには数えません。詳細は [Reporting contract](docs/reporting-contract.md)。
@@ -180,8 +191,8 @@ npm run test:unit                 # U-01 24
 npm run test:integration:port     # I-01/I-03/I-05 15
 npm run test:unit:gate            # U-02 18
 npm run test:integration:gate     # I-06 28
-npm run test:unit:report          # U-03 16
-npm run test:integration:report   # I-07 10
+npm run test:unit:report          # U-03 18
+npm run test:integration:report   # I-07 11
 # 専用の静かなDocker daemonでのみ実行する
 npm run test:integration:db       # 42
 npm run test:integration:db-failure  # 2
