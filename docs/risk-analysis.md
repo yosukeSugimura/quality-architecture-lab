@@ -15,8 +15,9 @@ Severity: High = 越境・不正更新・誤った保証判定など重大な影
 | R-07 | 必須の検証が未実行でもCI成功 | G-01,G-02 | High |
 | R-08 | 調査に必要な情報がなく再現作業が増える、秘密情報がEvidenceに残る | G-03 | Medium |
 | R-09 | UIが拒否・異常を成功表示（UI導入時のみ） | C-09 | Medium |
+| R-10 | 品質状態の誤表示: 不完全・別RunのEvidenceを成功や保証確認済みとして表示、未確認と失敗の混同、件数の二重計上、外部由来の文字列による表示の改ざん。人間が誤った判断・調査をする | G-04 | Medium |
 
-G-01〜G-03はProduct Contractとは別の検証基盤の契約であり、[Test strategy](test-strategy.md)で定義する。
+G-01〜G-04はProduct Contractとは別の検証基盤の契約であり、[Test strategy](test-strategy.md)で定義する。R-10とG-04はPhase 5（Quality Observability）で追加した。R-10はMerge Enforcement自体を弱めない（Gateの判定とRulesetは独立している）が、人間の判断と調査を誤らせるためMediumとする。詳細は[Reporting contract](reporting-contract.md)。
 
 ## Review questions
 

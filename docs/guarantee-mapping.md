@@ -13,6 +13,8 @@ Status: Phase 3 Complete — S-01/U-01/I-01–I-05 verified together at e2e4cdd4
 | I-05 | R-03,R-05,R-06 | C-02,C-08 | Integration: 実DBで制御されたcommit前失敗とrollback、500固定code、内部情報非開示。commit結果不明はportで確定失敗と区別した結果を注入し、500 UPDATE_OUTCOME_UNKNOWN・成功応答なし・自動再試行なしを検証（実DBでの結果不明再現・結果確定は対象外）。更新0件→404も確認 | status/body, DB state, 呼び出し回数 |
 | U-02 | R-07 | G-01 | Unit: gate判定の欠落・重複・想定外・失敗・不正・skip | unit report |
 | I-06 | R-07,R-08 | G-01,G-02,G-03 | Tooling integration: synthetic report、必須Test Case ID欠落、runner/job失敗、skip、artifact欠落・破損、run/commit/attempt不一致を用いた収集・判定・診断、合成の秘密値がsummary/artifactに含まれないこと（実際のworkflow cancel/required checkはPhase 4で確認） | process exit, summary |
+| U-03 | R-10 | G-04 | Unit: Gate判定の写し方（PASS / FAIL / 判定未生成）、Evidence状態、診断観測を保証確認に数えないこと、Guarantee状態、件数の重複防止、Failure分類、Markdown / HTMLのEscape、履歴比較の条件 | unit report |
+| I-07 | R-10 | G-04 | Tooling integration: 実際のGate（ci.ts / cli.ts）の出力と合成Evidenceから、Report CLIがJSON・Markdown・HTMLを整合して生成すること。Job失敗、Static失敗と後続skip、Artifact欠落、旧Attempt、判定未生成、書き込み失敗。Gateの入出力を変更しないこと | process exit, report files |
 | E-01 | R-09 | C-09 | Browser E2E: UI導入かつ独自の画面契約がある場合のみ | trace on failure |
 
 ## Risk × Contract coverage
@@ -30,6 +32,7 @@ RiskとContractの組ごとに、対応するGuarantee IDを以下に明記す�
 | R-07 | G-01→U-02/I-06; G-02→I-06 |
 | R-08 | G-03→I-06 |
 | R-09 | C-09→E-01 (Conditional) |
+| R-10 | G-04→U-03/I-07 |
 
 ## Why these layers
 

@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 1,
+  "scope": "Phase 5 — reporting projection self-verification (G-04)",
+  "cases": [
+    {
+      "id": "U03-01",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-01 gate PASS projects every required item as verified exactly once"
+    },
+    {
+      "id": "U03-02",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-02 gate FAIL marks only unlisted scopes valid"
+    },
+    {
+      "id": "U03-03",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-03 unattributable or omitted gate issues leave every scope unverified"
+    },
+    {
+      "id": "U03-04",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-04 missing malformed or foreign gate output is never shown as PASS"
+    },
+    {
+      "id": "U03-05",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-05 diagnostic observations are never counted as verified"
+    },
+    {
+      "id": "U03-06",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-06 guarantee states distinguish verified violation unverified and not applicable"
+    },
+    {
+      "id": "U03-07",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-07 cases shared by guarantees are counted once in totals"
+    },
+    {
+      "id": "U03-08",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-08 test layers derive from plan and E2E stays conditional"
+    },
+    {
+      "id": "U03-09",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-09 every gate reason code has a failure class and investigation start"
+    },
+    {
+      "id": "U03-10",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-10 primary failure and causal chain are stated only when observed"
+    },
+    {
+      "id": "U03-11",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-11 TAP observation ignores parent suite unknown names and YAML content"
+    },
+    {
+      "id": "U03-12",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-12 markdown output escapes untrusted strings"
+    },
+    {
+      "id": "U03-13",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-13 HTML output escapes untrusted strings and allows only the fixed script"
+    },
+    {
+      "id": "U03-14",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-14 traceability is read from design documents and rejects malformed tables"
+    },
+    {
+      "id": "U03-15",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-15 history compares case outcomes only within the same commit and runtime"
+    },
+    {
+      "id": "U03-16",
+      "guarantees": [
+        "U-03"
+      ],
+      "layer": "report-unit",
+      "required": true,
+      "source": "tests/unit/report.test.ts",
+      "testName": "U03-16 job execution state comes only from needs results"
+    },
+    {
+      "id": "I07-01",
+      "guarantees": [
+        "I-07"
+      ],
+      "layer": "report-integration",
+      "required": true,
+      "source": "tests/integration/report.test.ts",
+      "testName": "I07-01 report from real gate PASS output is consistent across JSON Markdown and HTML"
+    },
+    {
+      "id": "I07-02",
+      "guarantees": [
+        "I-07"
+      ],
+      "layer": "report-integration",
+      "required": true,
+      "source": "tests/integration/report.test.ts",
+      "testName": "I07-02 report from real gate job failure keeps validated scopes and diagnostic failure separate"
+    },
+    {
+      "id": "I07-03",
+      "guarantees": [
+        "I-07"
+      ],
+      "layer": "report-integration",
+      "required": true,
+      "source": "tests/integration/report.test.ts",
+      "testName": "I07-03 static failure with skipped dependents is shown as one causal chain"
+    },
+    {
+      "id": "I07-04",
+      "guarantees": [
+        "I-07"
+      ],
+      "layer": "report-integration",
+      "required": true,
+      "source": "tests/integration/report.test.ts",
+      "testName": "I07-04 missing artifact is shown as missing and nothing is verified"
+    },
+    {
+      "id": "I07-05",
+      "guarantees": [
+        "I-07"
+      ],
+      "layer": "report-integration",
+      "required": true,
+      "source": "tests/integration/report.test.ts",
+      "testName": "I07-05 stale attempt evidence is not mixed into the current report"
+    },
+    {
+      "id": "I07-06",
+      "guarantees": [
+        "I-07"
+      ],
+      "layer": "report-integration",
+      "required": true,
+      "source": "tests/integration/report.test.ts",
+      "testName": "I07-06 absent gate decision produces a report without PASS"
+    },
+    {
+      "id": "I07-07",
+      "guarantees": [
+        "I-07"
+      ],
+      "layer": "report-integration",
+      "required": true,
+      "source": "tests/integration/report.test.ts",
+      "testName": "I07-07 report write failure exits nonzero without touching gate files"
+    },
+    {
+      "id": "I07-08",
+      "guarantees": [
+        "I-07"
+      ],
+      "layer": "report-integration",
+      "required": true,
+      "source": "tests/integration/report.test.ts",
+      "testName": "I07-08 report CLI does not modify gate input or output"
+    },
+    {
+      "id": "I07-09",
+      "guarantees": [
+        "I-07"
+      ],
+      "layer": "report-integration",
+      "required": true,
+      "source": "tests/integration/report.test.ts",
+      "testName": "I07-09 actual repository plan and design documents produce consistent traceability"
+    },
+    {
+      "id": "I07-10",
+      "guarantees": [
+        "I-07"
+      ],
+      "layer": "report-integration",
+      "required": true,
+      "source": "tests/integration/report.test.ts",
+      "testName": "I07-10 raw report content and secret markers never reach report outputs"
+    }
+  ]
+}

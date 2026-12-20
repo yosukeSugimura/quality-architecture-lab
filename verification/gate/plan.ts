@@ -34,11 +34,12 @@ export type AssignedScope = {plan: Plan; manifest: ManifestSource; cases: Case[]
 // 現行のPlan条件。Scope数とManifest一覧はレビュー対象の定数として固定する。
 // Manifestを列挙しておくことで、どのScopeからも参照されないManifestの必須Caseも検出できる。
 export const currentPlanRules = {
-  scopeCount: 8,
+  scopeCount: 10,
   manifestNames: [
     "required-cases.json",
     "required-safety-cases.json",
     "required-gate-cases.json",
+    "required-report-cases.json",
   ],
 } as const;
 

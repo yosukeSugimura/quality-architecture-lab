@@ -16,7 +16,7 @@ concurrency:
   group: quality-gate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# 構成: static（1回）→ 7つの検証Job（並列・独立）→ quality-gate（最終判定）。
+# 構成: static（1回）→ 9つの検証Job（並列・独立）→ quality-gate（最終判定）→ Report（Merge条件ではない）。
 # 各検証Jobは自分の Scope のEvidenceを Artifact として残し、quality-gate がそれを
 # Job の実際の結果（needs）と突き合わせて判定する。Jobが成功しただけでは合格にしない:
 # 実行されたCaseの集合・Manifest・識別情報・Runtime・Cleanup まで確認できて初めて合格。
@@ -72,7 +72,7 @@ jobs:
           path: ${{ runner.temp }}/gate-evidence/
           if-no-files-found: error
           retention-days: 7
-  # 以下の7 Jobは、それぞれ独立したGitHub-hosted runnerで実行する。
+  # 以下の9 Jobは、それぞれ独立したGitHub-hosted runnerで実行する。
   # 実DBを使うJobも runner ごとに専用のDocker daemonを持ち、DBやコンテナを共有しない。
   product-unit:
     needs: static
@@ -428,11 +428,98 @@ jobs:
           path: ${{ runner.temp }}/gate-evidence/
           if-no-files-found: error
           retention-days: 7
+  # Phase 5: Reporting（G-04）の自己検証。Reportの「生成結果」ではなく、Reportingのテストを必須にする。
+  report-unit:
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(node --version)" = "v$(cat .node-version)"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Prepare evidence
+        id: evidence
+        run: node --experimental-strip-types verification/gate/ci.ts prepare "$RUNNER_TEMP/gate-evidence"
+      - name: Execute report-unit
+        run: |
+          set +e
+          npm run test:unit:report 2>&1 | tee "$RUNNER_TEMP/gate-evidence/unit.tap"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/gate-evidence/unit.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: Retain scoped evidence
+        if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidence-report-unit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-evidence/
+          if-no-files-found: error
+          retention-days: 7
+  report-integration:
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - name: Install locked dependencies
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(node --version)" = "v$(cat .node-version)"
+          node --version
+          npm --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package.json package-lock.json .node-version
+      - name: Prepare evidence
+        id: evidence
+        run: node --experimental-strip-types verification/gate/ci.ts prepare "$RUNNER_TEMP/gate-evidence"
+      - name: Execute report-integration
+        run: |
+          set +e
+          npm run test:integration:report 2>&1 | tee "$RUNNER_TEMP/gate-evidence/integration.tap"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/gate-evidence/integration.exit"
+          test "${statuses[0]}" -eq 0 && test "${statuses[1]}" -eq 0
+      - name: Retain scoped evidence
+        if: ${{ !cancelled() && steps.evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidence-report-integration-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-evidence/
+          if-no-files-found: error
+          retention-days: 7
   quality-gate:
     # Never conditionally skipped: a skipped job reports Success to required
     # checks. Non-main dispatch skips static, which this job then rejects.
     if: ${{ always() }}
-    needs: [static, product-unit, http-port, real-db, db-failure, safety, gate-unit, gate-integration]
+    needs: [static, product-unit, http-port, real-db, db-failure, safety, gate-unit, gate-integration, report-unit, report-integration]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -476,9 +563,35 @@ jobs:
         run: |
           mkdir -p "$GATE_OUTPUT"
           node --experimental-strip-types verification/gate/ci.ts gate "$RUNNER_TEMP/gate-input"
+      # Phase 5 Reporting（G-04）: 判定の後に、人間向けのReport（JSON / Step Summary / HTML）を作る。
+      # Reportingは判定に関与しない。gate.json とArtifactを読むだけで、Gateの入出力を書き換えない。
+      # Reportの生成はMerge条件ではないため continue-on-error とする。失敗しても下の
+      # Enforce gate outcome（evaluate と retain だけを見る）の結果は変わらない。
+      - name: Build quality report
+        id: report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GATE_NEEDS: ${{ toJSON(needs) }}
+          REPORT_GATE_OUTPUT: ${{ runner.temp }}/gate-output
+          REPORT_EVIDENCE_DIR: ${{ runner.temp }}/gate-input
+          REPORT_OUTPUT: ${{ runner.temp }}/quality-report
+        run: |
+          mkdir -p "$REPORT_OUTPUT"
+          node --experimental-strip-types verification/report/cli.ts
+      # Reportを作れた場合はそのSummaryを、作れなかった場合はGate自身の summary.md を表示する。
       - name: Publish bounded summary
         if: ${{ !cancelled() }}
-        run: cat "$RUNNER_TEMP/gate-output/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          REPORT: ${{ steps.report.outcome }}
+        run: |
+          if [ "$REPORT" = success ]; then
+            cat "$RUNNER_TEMP/quality-report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            cat "$RUNNER_TEMP/gate-output/summary.md" >> "$GITHUB_STEP_SUMMARY"
+            printf '\n> Quality report was not generated (QUALITY_REPORT_FAILED). The gate decision above is authoritative and is not affected by reporting.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
       # 判定結果（gate.json / summary.md）の保存も保証の一部。保存に失敗すれば下の step で不合格にする。
       - name: Retain gate decision
         id: retain
@@ -487,6 +600,16 @@ jobs:
         with:
           name: gate-decision-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/gate-output/
+          if-no-files-found: error
+          retention-days: 7
+      # Reportの保存もMerge条件ではない（continue-on-error）。gate-decision Artifactとは別の名前で保存する。
+      - name: Retain quality report
+        if: ${{ !cancelled() && steps.report.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: quality-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/quality-report/
           if-no-files-found: error
           retention-days: 7
       # always() keeps this job running on cancellation; without this step a
