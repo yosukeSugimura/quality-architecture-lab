@@ -477,15 +477,90 @@ function assemble(report: QualityReport, options: MarkdownOptions, mode: CaseMod
   ].filter(Boolean).join("\n");
 }
 
-// 大きさが上限を超える場合は、個別の検証結果を「未確認だけ」→「省略」の順に減らす。
-// 判定・件数・調査開始地点（上の方の情報）は削らない。
+// ---------------------------------------------------------------------------
+// 大きさの上限を超える場合の縮退（Minimal Summary）
+// ---------------------------------------------------------------------------
+
+// Minimal Summary で並べる値の最大件数（Scope数やCase数が多くても大きさが一定以下になるように）。
+const minimalListLimit = 10;
+
+const byteLength = (text: string) => Buffer.byteLength(text, "utf8");
+
+function limitedList(values: string[], format: (value: string) => string): string {
+  const shown = values.slice(0, minimalListLimit).map(format).join(", ");
+  return values.length > minimalListLimit ? shown + " ほか " + (values.length - minimalListLimit) + " 件" : shown;
+}
+
+const omittedNotice = "Summaryの大きさの上限（GitHubは1 stepあたり1MiB）を超えるため、Scope別の状態・Guarantee Matrix・"
+  + "Test Layer・個別の検証結果・Evidence Detailsの表示を省略しました。完全な内容は下の「詳細レポート」のArtifact"
+  + "（quality-report.json / dashboard.html / summary.md）にあります。";
+
+// 判定・必須件数・最初に確認すべき問題・詳細Reportへの参照だけを出す。値は QualityReport から取るだけで、数え直さない。
+function minimalSummary(report: QualityReport, options: MarkdownOptions): string {
+  const {totals} = report;
+  const gate = gateLabels[report.gate.decision];
+  const lines = [
+    "# " + gate.icon + " Quality Gate: " + gate.text,
+    "",
+    gate.headline,
+    "",
+    "- 必須検証（保証確認済み）: **" + totals.verifiedItems + " / " + totals.requiredItems + "**",
+    "- Evidence: " + totals.evidenceScopes.Valid + " / " + totals.scopeCount + " Valid",
+    "- Guarantee: " + totals.guarantees.Verified + " / " + applicableGuarantees(report).length + " Verified",
+    "- Job: " + totals.jobs.Success + " / " + totals.scopeCount + " Success",
+    "",
+  ];
+  const primary = report.failures.primary;
+  if (report.gate.decision !== "PASS" && primary) {
+    lines.push(
+      "## 最初に確認すること",
+      "",
+      "**" + code(primary.code) + "** — " + md(primary.failureClass),
+      "",
+      md(primary.meaning),
+      "",
+    );
+    if (primary.jobs.length) lines.push("- 対象Scope: " + limitedList(primary.jobs, code));
+    if (primary.observedFailedCases.length) {
+      lines.push("- 失敗を観測したCase（診断観測・未検証）: " + limitedList(primary.observedFailedCases, code));
+    }
+    lines.push("- 調査開始地点: " + md(primary.investigation), "");
+  }
+  lines.push("> " + omittedNotice, "", md(report.merge.statement), "", executionLine(report), "");
+  lines.push(detailedReports(report, options.dashboardArtifact));
+  return lines.join("\n");
+}
+
+// どの段階でも上限を超える場合の最後の手段。固定の文と判定・件数だけで、HTMLや表を含まない。
+function emergencySummary(report: QualityReport): string {
+  const gate = gateLabels[report.gate.decision];
+  return "# " + gate.icon + " Quality Gate: " + gate.text + "\n\n"
+    + "必須検証（保証確認済み）: " + report.totals.verifiedItems + " / " + report.totals.requiredItems + "\n\n"
+    + "Summaryの大きさの上限のため、詳細の表示を省略しました。Report Artifact（quality-report.json）を確認してください。\n";
+}
+
+// 予算以内になるよう、行の途中や文字の途中で切らずに末尾を落とす（emergencySummary にだけ使う。HTMLや表を含まないため安全）。
+function truncateToBudget(text: string, budget: number): string {
+  let result = text;
+  while (byteLength(result) > budget && result.includes("\n")) result = result.slice(0, result.lastIndexOf("\n", result.length - 2) + 1);
+  while (byteLength(result) > budget && result.length > 0) result = result.slice(0, -1);
+  return result;
+}
+
+// 大きさが上限を超える場合は、次の順に縮退する。どの段階でも、判定はGateの判定（QualityReport）のまま変えない。
+//   1. 通常の表示で、個別の検証結果を「全件」→「未確認だけ」→「省略」の順に減らす。
+//   2. それでも超える場合は Minimal Summary（判定・必須件数・最初に確認すること・詳細Reportへの参照）。
+//   3. Minimal Summary も超える場合は、固定の最小表示。最後は予算以内に切り詰める。
+// 戻り値は必ず予算以内になる。
 export function renderMarkdown(report: QualityReport, options: MarkdownOptions = {}): string {
   const budget = options.maxBytes ?? defaultSummaryBudgetBytes;
   for (const mode of ["all", "unverified", "none"] as const) {
     const markdown = assemble(report, options, mode);
-    if (Buffer.byteLength(markdown, "utf8") <= budget || mode === "none") return markdown;
+    if (byteLength(markdown) <= budget) return markdown;
   }
-  throw Error("unreachable");
+  const minimal = minimalSummary(report, options);
+  if (byteLength(minimal) <= budget) return minimal;
+  return truncateToBudget(emergencySummary(report), budget);
 }
 
 // Report Artifact を保存した後のstepが追記する1行。保存できた場合だけ、当該Runの Artifact URL へリンクする。

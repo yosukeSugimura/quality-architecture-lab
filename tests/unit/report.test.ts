@@ -530,5 +530,54 @@ test("U03-18 step summary stays within the size budget and states what it omitte
   assert.ok(!full.includes("表示を省略しました"));
   assert.ok(full.includes("long name long name") && !full.includes("long name ".repeat(20)));
   assert.ok(full.includes("…"));
+
+  // 個別の検証結果をすべて省略しても上限を超える場合（Scopeが非常に多い）: Minimal Summary に切り替える。
+  const manyScopes = Array.from({length: 2500}, (_, index) =>
+    scope("scope-" + index, "unit", "required-cases.json", "unit", [{id: "U01-S" + index, guarantees: ["U-01"]}]));
+  const manyObservations = Object.fromEntries(manyScopes.map(item => [item.plan.job, observed2(item)]));
+  const failing = build({
+    plan: manyScopes,
+    observations: manyObservations,
+    jobs: Object.fromEntries(manyScopes.map(item => [item.plan.job, {state: "Failure" as const}])),
+    // 実際のGateと同じく、診断は100件までで、残りは omitted に件数だけが入る。
+    gateOutput: {context, pass: false, omitted: 2400, issues: manyScopes.slice(0, 100).map(item => ({code: "JOB_NOT_SUCCESS", job: item.plan.job}))},
+  });
+  const minimalBudget = 64 * 1024;
+  assert.ok(Buffer.byteLength(assembleWithoutCases(failing), "utf8") > minimalBudget, "precondition: exceeds even without cases");
+  const minimal = renderMarkdown(failing, {maxBytes: minimalBudget, dashboardArtifact: "quality-report-100-2"});
+  assert.ok(Buffer.byteLength(minimal, "utf8") <= minimalBudget);
+  // 判定・必須件数・最初に確認すること・省略の明示・詳細Reportへの参照は残る。
+  assert.ok(minimal.startsWith("# ❌ Quality Gate: FAIL\n"));
+  assert.ok(minimal.includes("必須検証（保証確認済み）: **0 / 2500**"));
+  assert.ok(minimal.includes("## 最初に確認すること") && minimal.includes("`JOB_NOT_SUCCESS`"));
+  assert.ok(minimal.includes("ほか 90 件"));
+  assert.ok(minimal.includes("の表示を省略しました。完全な内容は下の「詳細レポート」のArtifact"));
+  assert.ok(minimal.includes("## 詳細レポート") && minimal.includes("`quality-report-100-2`"));
+  assert.ok(!minimal.includes("## Scope別の検証状態"));
+
+  // Minimal Summary も上限を超える小さい予算: 固定の最小表示にし、最後は予算以内に切り詰める。判定はPASSにならない。
+  for (const tiny of [400, 60]) {
+    const emergency = renderMarkdown(failing, {maxBytes: tiny});
+    assert.ok(Buffer.byteLength(emergency, "utf8") <= tiny, String(tiny));
+    assert.ok(emergency.startsWith("# ❌ Quality Gate: FAIL"), emergency);
+    assert.ok(!emergency.includes("PASS"));
+  }
 });
+
+// U03-18 用: 1 Case のScopeを、失敗を観測した状態にする。
+function observed2(item: AssignedScope): ScopeObservation {
+  return {
+    artifactObserved: true, identityCurrent: true, readable: true,
+    cases: new Map(item.cases.map(entry => [entry.testName, {observation: "Failed" as const}])),
+  };
+}
+
+// U03-18 の前提確認用: 通常の表示から「個別の検証結果」を丸ごと除いた大きさ。
+// これが予算を超えていれば、Case を全件省略する段階でも収まらない（Minimal Summary が必要な状況）。
+function assembleWithoutCases(report: QualityReport): string {
+  const full = renderMarkdown(report, {maxBytes: Number.MAX_SAFE_INTEGER});
+  const casesStart = full.indexOf("<details><summary><strong>個別の検証結果");
+  const casesEnd = full.indexOf("<details><summary><strong>Evidence Details");
+  return full.slice(0, casesStart) + full.slice(casesEnd);
+}
 
