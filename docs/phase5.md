@@ -218,7 +218,7 @@ PASS の折りたたみを開かない場合、表示されるのは判定、4�
 | Case | 守ること |
 | --- | --- |
 | U03-17 | PASS / FAIL / 判定未生成のそれぞれで、Sectionの順序と開閉が判断順序に従う。問題のあるScopeが先。最初の問題を重複して出さない。skipされたScopeは閉じたまま |
-| U03-18 | 大きさの予算を超えたら、判定と件数を残して個別結果を減らし、省略した件数と完全なReportの場所を書く。長い値は切り詰める |
+| U03-18 | 出力は必ず予算以内。予算を超えたら判定と件数を残して個別結果を減らし、省略した件数と完全なReportの場所を書く。個別結果を全部省いても超える場合は Minimal Summary、それも超える場合は固定の最小表示に切り詰める。長い値は切り詰める |
 | I07-11 | 実際の artifact-notice CLI が、保存できた当該Repository・当該RunのArtifactにだけリンクし、保存できなかった場合は取得できるかのように書かない |
 
 既存のCaseも更新した: U03-05（診断観測の成功に ✅ を付けない）、U03-10（JSONから読み直しても最初の問題を重複させない）、U03-12（コードスパンと `<summary>` のEscape、出力に現れるHTMLタグの範囲）、I07-01 / 02 / 03 / 06（新しい構造）、I07-09（Commitに存在しない資料へのリンクを作らない）。
@@ -238,6 +238,11 @@ PASS の折りたたみを開かない場合、表示されるのは判定、4�
 | コードスパン内の縦棒を処理しない | U03-12 |
 | 問題のあるScopeを先に並べない | U03-17 |
 | コードスパンに escapeMarkdown を使う（Phase 5 の実装） | U03-12, U03-17 |
+| 個別結果を全部省いても予算を超えるのに、そのまま返す（レビュー指摘前の実装） | U03-18 |
+| Minimal Summary の大きさを確認しない | U03-18 |
+| 最小表示を予算以内に切り詰めない | U03-18 |
+| Minimal Summary の一覧（対象Scope・Case）に上限を設けない | U03-18 |
+| Minimal Summary で省略を明示しない | U03-18 |
 
 ## 検証結果
 
@@ -277,6 +282,18 @@ workflow の Fallback（Report生成に失敗したら Gate の summary.md を�
 ### Snapshotの修正（Phase 5 Nit）
 
 `docs/evidence/phase5/run-*.json` を、同じダウンロード済みArtifactから再生成した。フィールド単位の差分で、変わったのは次の3点だけであることを確認した。Phase 4 の3 Runから当時存在しなかった資料へのリンクを削除。`generatedAt` を手入力の固定値から実際の作成時刻に変更。`gateChecks` を追加。Gate判定・件数・状態・識別情報は変わっていない。変更の記録は [index.json](evidence/phase5/index.json) の `corrections` にあり、以前の版は `git show 34d9817:docs/evidence/phase5/<file>` で読める。ポートフォリオの Dashboard は、別のPR（yosukeSugimura/portfolio#2、未Merge）で同じ内容に更新する。
+
+## レビュー指摘への対応（Summaryサイズ上限の最終保証）
+
+レビューで、個別の検証結果をすべて省略しても予算を超える場合に、`renderMarkdown` が予算を超えたMarkdownを返す経路があると指摘された（Should fix）。Scope表・Guarantee Matrix・Diagnostics の大きさは Scope 数や Guarantee 数に比例するため、個別結果を省いても収まらないことがある。
+
+- `renderMarkdown` の出力を必ず予算以内にした。縮退は「個別結果を減らす → Minimal Summary → 固定の最小表示（予算以内に切り詰め）」の順（[Reporting contract](reporting-contract.md#step-summaryphase-51)）。
+- Minimal Summary には、判定、必須件数、最初に確認すること、省略の明示、詳細レポートへの参照を出す。値は `QualityReport` から取るだけで、判定や集計を作らない。
+- U03-18 を強化した（Test Caseは追加していない）。2,500 Scope の FAIL Report で、通常の表示から個別結果を除いても 64KiB を超えることを前提として確認した。そのうえで次を確認する。
+  - Minimal Summary が予算以内で、判定・件数・最初に確認すること・省略の明示・詳細レポートを含み、一覧が「ほか 90 件」に縮むこと
+  - 400 / 60 バイトの予算では最小表示が予算以内で、判定が FAIL のまま（PASS にならない）であること
+- 実際の検証用PR（Run 50627111447）の Report で Minimal Summary を作り、GitHub の Markdown API で描画した。見出し3つ（判定・最初に確認すること・詳細レポート）で、`\` の見え残りは0。
+- Gate の判定、Report生成失敗時の Fallback、workflow、依存関係、権限は変えていない。
 
 ## 残る制約
 

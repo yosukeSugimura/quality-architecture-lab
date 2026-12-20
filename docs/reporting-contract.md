@@ -105,7 +105,11 @@ GitHub Actions の Run を開くだけで、日常の品質確認と失敗時の
 
 - 同じ問題を2つのSectionに出さない（最初の問題は Failure Diagnostics に重複させない）。
 - `gateChecks` は、Gate（collector.ts）がそのScopeで確認する項目をPlanから導出したもの。Evidence が Valid のときだけ「すべて確認済み」を意味し、それ以外では確認済みと扱わない。
-- **大きさの上限**: GitHub の Job Summary は 1 step あたり 1MiB まで（超えるとSummaryのuploadが失敗する。stepやJobの結果は変わらない）。既定の予算は 900KiB。超える場合は、個別の検証結果を「未確認のCaseだけ」→「省略」の順に減らし、省略した件数と完全なReportの場所を書く。判定・件数・最初に確認することは削らない。1つの値（Test名など）は160文字で切り詰める。
+- **大きさの上限**: GitHub の Job Summary は 1 step あたり 1MiB まで（超えるとSummaryのuploadが失敗する。stepやJobの結果は変わらない）。既定の予算は 900KiB で、`renderMarkdown` の出力は**必ず予算以内**になる。超える場合は次の順に縮退する。どの段階でも判定は `QualityReport`（Gateの判定）のまま変えない。
+  1. 通常の表示のまま、個別の検証結果を「全件」→「未確認のCaseだけ」→「省略」の順に減らし、省略した件数と完全なReportの場所を書く。
+  2. それでも超える場合は **Minimal Summary**: 判定、必須件数（必須検証・Evidence・Guarantee・Job）、最初に確認すること（対象Scope・失敗を観測したCaseは10件まで、超過は件数）、省略したSectionの明示、詳細レポートへの参照だけを出す。
+  3. Minimal Summary も超える場合は、固定の最小表示（判定・必須件数・Artifactを見るよう案内する文）。最後は行・文字の途中で切らずに予算以内へ切り詰める。
+  1つの値（Test名など）は160文字で切り詰める。
 - **Report Artifactへの導線**: summary.md は Artifact の保存より前に作られるため、保存できたかどうかを書かない。保存stepの後の「Publish report location」step（[artifact-notice.ts](../verification/report/artifact-notice.ts)）が1行を追記する。保存できた場合だけ upload-artifact の出力 `artifact-url` にリンクし、当該Repository・当該RunのURL以外にはリンクしない。保存できなかった場合は「保存されていません」と書く。追加の権限は使わない。
 - **設計資料へのリンク**: 検証対象のCommitに固定する。そのCommitに存在しない資料へのリンクは作らない。
 - **Escape**: 表のセルなどMarkdownの文脈は `escapeMarkdown`。`<summary>` の中はHTMLの文脈なので `escapeHtmlText`。コードスパン（`` `...` ``）の中ではバックスラッシュエスケープが効かず、そのまま表示されるため、`escapeMarkdown` を使わない。改行・バッククォート・縦棒（`\|`）だけを処理する。出力に現れるHTMLタグは details / summary / strong / code だけ。
