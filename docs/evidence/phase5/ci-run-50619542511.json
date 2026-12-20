@@ -185,5 +185,35 @@
   "each manifest byte-equal to the tested commit; exits 0; TAP: exact manifest names passed, no not ok / SKIP / TODO, fail/cancelled/skipped/todo 0 — 167 / 167 counted by a separate Python script",
   "quality-report.json: PASS, 167 / 167, 10 / 10 Valid, per-scope verified and case ID set equal to the independent count; summary.md and dashboard.html show the same totals",
   "replaying ci.ts gate and report/cli.ts locally at the tested commit on the downloaded artifacts (needs from the Jobs API) reproduced gate.json, summary.md, quality-report.json, summary.md and dashboard.html byte for byte"
- ]
+ ],
+ "probePr": {
+  "pr": "#6",
+  "state": "closed without merge; branch deleted",
+  "runs": [
+   {
+    "runId": "50620038478",
+    "change": "U01-02 expectation intentionally wrong",
+    "qualityGate": "failure",
+    "evaluate": "failure",
+    "buildQualityReport": "success",
+    "publishedSummary": "quality report",
+    "reportHeadline": "FAIL",
+    "primary": "JOB_NOT_SUCCESS product-unit (Failure)",
+    "observedFailedCases": [
+     "U01-02"
+    ],
+    "verified": "143/167"
+   },
+   {
+    "runId": "50620203122",
+    "change": "report step forced to exit 1",
+    "qualityGate": "success",
+    "gateDecision": "PASS",
+    "buildQualityReport": "exit code 1 (continue-on-error)",
+    "publishedSummary": "gate summary (fallback)",
+    "qualityReportArtifact": "not created",
+    "enforce": "success"
+   }
+  ]
+ }
 }
