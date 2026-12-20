@@ -437,8 +437,14 @@ function evidenceDetails(report: QualityReport): string {
 
 function detailedReports(report: QualityReport, artifactName: string | undefined): string {
   const runUrl = safeLinkUrl(report.execution.runUrl);
-  const lines = ["## 詳細レポート", ""];
+  // 保存結果の1行は、保存後の別stepがこのSectionの末尾に追記する。Artifactの行の直後に来るよう、
+  // 説明文はリストの前に置く。
+  const lines = ["## 詳細レポート", "", "ポートフォリオに掲載しているDashboardは過去のRunのSnapshotで、このRunの結果ではありません。", ""];
   if (runUrl) lines.push("- このRun（Attempt " + md(report.execution.attempt) + "）: [Run " + md(report.execution.runId) + "](" + runUrl + ")");
+  for (const [name, url] of Object.entries(report.traceability.documents)) {
+    const safe = safeLinkUrl(url);
+    if (safe) lines.push("- [" + md(name) + "](" + safe + ")（このRunのCommitに固定）");
+  }
   if (artifactName) {
     lines.push(
       "- Report Artifact: " + code(artifactName) + " — " + code("dashboard.html") + "（検索・絞り込み）、"
@@ -446,15 +452,7 @@ function detailedReports(report: QualityReport, artifactName: string | undefined
       "  保存できたかどうかは、GitHub Actions上ではこの直後に表示されます。",
     );
   }
-  for (const [name, url] of Object.entries(report.traceability.documents)) {
-    const safe = safeLinkUrl(url);
-    if (safe) lines.push("- [" + md(name) + "](" + safe + ")（このRunのCommitに固定）");
-  }
-  lines.push(
-    "",
-    "ポートフォリオに掲載しているDashboardは過去のRunのSnapshotで、このRunの結果ではありません。",
-    "",
-  );
+  lines.push("");
   return lines.join("\n");
 }
 
