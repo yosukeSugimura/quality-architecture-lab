@@ -1,0 +1,269 @@
+{
+ "schemaVersion": 1,
+ "milestone": "Phase 5.2 (after review fixes)",
+ "pr": "#10",
+ "event": "pull_request",
+ "headSha": "b96f30bc51df0a4bcafc4436e63b29ae4002ab78",
+ "identityMergeSha": "ac6abd76f1fc2cd3c027e761715939d97e4f61e3",
+ "runId": "50656297541",
+ "attempt": "1",
+ "runUrl": "https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50656297541",
+ "jobs": {
+  "static": {
+   "id": 156308876773,
+   "conclusion": "success"
+  },
+  "product-unit": {
+   "id": 156308961876,
+   "conclusion": "success"
+  },
+  "gate-unit": {
+   "id": 156308961894,
+   "conclusion": "success"
+  },
+  "safety": {
+   "id": 156308961902,
+   "conclusion": "success"
+  },
+  "report-integration": {
+   "id": 156308961907,
+   "conclusion": "success"
+  },
+  "report-unit": {
+   "id": 156308961913,
+   "conclusion": "success"
+  },
+  "http-port": {
+   "id": 156308961926,
+   "conclusion": "success"
+  },
+  "gate-integration": {
+   "id": 156308961934,
+   "conclusion": "success"
+  },
+  "db-failure": {
+   "id": 156308961950,
+   "conclusion": "success"
+  },
+  "real-db": {
+   "id": 156308962094,
+   "conclusion": "success"
+  },
+  "quality-gate": {
+   "id": 156309186847,
+   "conclusion": "success"
+  }
+ },
+ "qualityGateSteps": {
+  "Checkout reviewed source": "success",
+  "Setup Node": "success",
+  "Install locked dependencies": "success",
+  "Download scoped current-attempt evidence": "success",
+  "Evaluate required evidence": "success",
+  "Build quality report": "success",
+  "Publish bounded summary": "success",
+  "Retain gate decision": "success",
+  "Retain quality report": "success",
+  "Publish report location": "success",
+  "Enforce gate outcome": "success"
+ },
+ "artifacts": {
+  "evidence-report-integration-50656297541-1": {
+   "artifactId": 17378545519,
+   "bytes": 3013,
+   "zipSha256": "e355abc7056ecafca464090367096332a9685077365b50ea228c9ad1474511d2"
+  },
+  "evidence-db-failure-50656297541-1": {
+   "artifactId": 17378476780,
+   "bytes": 3392,
+   "zipSha256": "f913688ebb78cb44affb767f1d7b899d128259c3c8bd9ca0f41235f72326b651"
+  },
+  "evidence-http-port-50656297541-1": {
+   "artifactId": 17378228105,
+   "bytes": 3254,
+   "zipSha256": "ee3c7b7220eab9847960b816991332b4ebc678f2ddd5ae8da8483ed1b50e96e6"
+  },
+  "evidence-product-unit-50656297541-1": {
+   "artifactId": 17378143430,
+   "bytes": 3259,
+   "zipSha256": "c512f8d82ffd78415139c783be7ce0cb4ee91ff712b6a1d872eaefe55f89dade"
+  },
+  "evidence-gate-integration-50656297541-1": {
+   "artifactId": 17377907666,
+   "bytes": 3073,
+   "zipSha256": "5f0d84529eff59660e034db429f4c6722ab23664688c5f73e8906001be415f42"
+  },
+  "quality-report-50656297541-1": {
+   "artifactId": 17377792952,
+   "bytes": 44040,
+   "zipSha256": "961664f46323762ea31c91182b5d24996e6f4d1ee1790c960f2d08c8b525b246"
+  },
+  "evidence-gate-unit-50656297541-1": {
+   "artifactId": 17377792877,
+   "bytes": 2697,
+   "zipSha256": "386e4cbf5bc7b99635ad7e4f58143014cd9521f5bbf0991d9a53c2511ad1503a"
+  },
+  "evidence-safety-50656297541-1": {
+   "artifactId": 17377748067,
+   "bytes": 4760,
+   "zipSha256": "40724ea7149132daa6da10f1537b9babc84f70da51b246c1818fd73234f1528f"
+  },
+  "evidence-report-unit-50656297541-1": {
+   "artifactId": 17377609681,
+   "bytes": 3239,
+   "zipSha256": "f97cec2d604ca27078ef31c0870c328bcda6ff163150889dbcee79b6ce442873"
+  },
+  "gate-decision-50656297541-1": {
+   "artifactId": 17377538634,
+   "bytes": 468,
+   "zipSha256": "f5268a8da7e65afa79fd4d7538bfe7cccc7c6b928995194d4dad6d9f15867317"
+  },
+  "evidence-real-db-50656297541-1": {
+   "artifactId": 17377383978,
+   "bytes": 4413,
+   "zipSha256": "659b336f02c6b2f311276de2c1aaf9c5318bc5b7bcfd2da972f71d75d068af8f"
+  },
+  "evidence-static-50656297541-1": {
+   "artifactId": 17377234225,
+   "bytes": 2563,
+   "zipSha256": "8a2778c54833f0a77a7804842cd64ac3d83759604b553a49693f31ce7ab80451"
+  }
+ },
+ "reportArtifactFiles": [
+  "ai-context.json",
+  "dashboard.html",
+  "quality-report.json",
+  "summary.md"
+ ],
+ "requiredPerScope": {
+  "static": {
+   "required": 1,
+   "verified": 1
+  },
+  "product-unit": {
+   "required": 24,
+   "verified": 24
+  },
+  "http-port": {
+   "required": 15,
+   "verified": 15
+  },
+  "real-db": {
+   "required": 42,
+   "verified": 42
+  },
+  "db-failure": {
+   "required": 2,
+   "verified": 2
+  },
+  "safety": {
+   "required": 11,
+   "verified": 11
+  },
+  "gate-unit": {
+   "required": 18,
+   "verified": 18
+  },
+  "gate-integration": {
+   "required": 28,
+   "verified": 28
+  },
+  "report-unit": {
+   "required": 19,
+   "verified": 19
+  },
+  "report-integration": {
+   "required": 12,
+   "verified": 12
+  }
+ },
+ "required": 172,
+ "verified": 172,
+ "testCaseObserved": {
+  "Passed": 171,
+  "Failed": 0,
+  "Skipped": 0,
+  "Cancelled": 0,
+  "Todo": 0,
+  "Not Observed": 0
+ },
+ "staticCheckObserved": {
+  "Passed": 1,
+  "Failed": 0,
+  "Skipped": 0,
+  "Cancelled": 0,
+  "Todo": 0,
+  "Not Observed": 0
+ },
+ "independentVerification": [
+  "12 artifacts; every ZIP SHA-256 equals the GitHub artifact digest",
+  "identity = merge commit ac6abd7 (parents main 85b243f and PR head b96f30b) for all 10 scopes; Node v22.24.0",
+  "manifests byte-equal to the tested commit; exits 0; TAP: all manifest names passed, no not ok / SKIP / TODO — 172 / 172 by a separate Python script",
+  "gate.json PASS = quality-report.json PASS = ai-context.json PASS; 172 verified in both report and AI context",
+  "local replay at the tested commit reproduced gate.json, gate summary.md, quality-report.json, summary.md, dashboard.html and ai-context.json byte for byte",
+  "summary.md plus the logged artifact notice rendered with the GitHub Markdown API: 16 tables, 14 details (0 open), 0 visible backslash escapes"
+ ],
+ "probe": {
+  "pr": "#12",
+  "state": "closed without merge; branch deleted",
+  "runId": "50656302201",
+  "code": "b96f30b + intentional U01-02 failure (head b7370ed)",
+  "qualityGate": "failure",
+  "gateDecision": {
+   "pass": false,
+   "issues": [
+    {
+     "code": "JOB_NOT_SUCCESS",
+     "job": "product-unit"
+    }
+   ]
+  },
+  "report": {
+   "decision": "FAIL",
+   "verified": "148/172",
+   "testCaseObserved": {
+    "Passed": 170,
+    "Failed": 1,
+    "Skipped": 0,
+    "Cancelled": 0,
+    "Todo": 0,
+    "Not Observed": 0
+   }
+  },
+  "aiContext": {
+   "decision": "FAIL",
+   "verified": 148,
+   "primary": "JOB_NOT_SUCCESS",
+   "failedCases": [
+    [
+     "U01-02",
+     "U01-02 viewer update",
+     [
+      "tests/unit/authorization.test.ts"
+     ]
+    ]
+   ],
+   "affected": {
+    "guarantees": [
+     "U-01"
+    ],
+    "risks": [
+     "R-02"
+    ],
+    "contracts": [
+     "C-03",
+     "C-04",
+     "C-05"
+    ]
+   },
+   "rerun": {
+    "command": "npm run test:unit",
+    "isolatedDockerRequired": false
+   }
+  },
+  "replay": "all six outputs byte-identical",
+  "githubRendering": "18 tables, 16 details (4 open), 0 visible backslash escapes"
+ },
+ "superseded": "Earlier PR-internal evidence (runs 50653006030 and probe 50652285817, before the review fixes) is kept in the PR history only.",
+ "actualGithubUi": "Job summaries are not shown to signed-out viewers (observed in Phase 5.1); no screenshot of the signed-in Actions UI was taken from this environment"
+}

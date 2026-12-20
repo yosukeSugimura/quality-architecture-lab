@@ -6,16 +6,16 @@
     "file": "quality-report.json",
     "schema": "quality-architecture-lab/quality-report",
     "schemaVersion": 1,
-    "generatedAt": "2026-12-20T16:47:11Z"
+    "generatedAt": "2026-12-20T17:24:51Z"
   },
   "execution": {
     "repository": "yosukeSugimura/quality-architecture-lab",
-    "commit": "d6eff1829119a9e35e044237614f3cc8794277cf",
-    "runId": "50652285817",
+    "commit": "0b4992598cb531d6aad83b165d34c5a57b296c58",
+    "runId": "50656302201",
     "attempt": "1",
     "event": "pull_request",
-    "ref": "refs/pull/11/merge",
-    "runUrl": "https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50652285817/attempts/1"
+    "ref": "refs/pull/12/merge",
+    "runUrl": "https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50656302201/attempts/1"
   },
   "decision": {
     "qualityGate": "FAIL",
@@ -169,7 +169,7 @@
         "Todo": 0,
         "Not Observed": 0
       },
-      "testDurationMs": 110.024707,
+      "testDurationMs": 86.275411,
       "gateReasons": [
         "JOB_NOT_SUCCESS"
       ],
@@ -205,7 +205,7 @@
         "Todo": 0,
         "Not Observed": 0
       },
-      "testDurationMs": 276.618554,
+      "testDurationMs": 223.029862,
       "gateChecks": [
         "Job結果",
         "Artifact取得",
@@ -238,7 +238,7 @@
         "Todo": 0,
         "Not Observed": 0
       },
-      "testDurationMs": 2761.448917,
+      "testDurationMs": 2742.412027,
       "gateChecks": [
         "Job結果",
         "Artifact取得",
@@ -274,7 +274,7 @@
         "Todo": 0,
         "Not Observed": 0
       },
-      "testDurationMs": 2261.299728,
+      "testDurationMs": 4354.956159,
       "gateChecks": [
         "Job結果",
         "Artifact取得",
@@ -310,7 +310,7 @@
         "Todo": 0,
         "Not Observed": 0
       },
-      "testDurationMs": 9802.088075,
+      "testDurationMs": 8331.709081,
       "gateChecks": [
         "Job結果",
         "Artifact取得",
@@ -348,7 +348,7 @@
         "Todo": 0,
         "Not Observed": 0
       },
-      "testDurationMs": 114.729921,
+      "testDurationMs": 89.077958,
       "gateChecks": [
         "Job結果",
         "Artifact取得",
@@ -381,7 +381,7 @@
         "Todo": 0,
         "Not Observed": 0
       },
-      "testDurationMs": 5153.098747,
+      "testDurationMs": 4389.276641,
       "gateChecks": [
         "Job結果",
         "Artifact取得",
@@ -414,7 +414,7 @@
         "Todo": 0,
         "Not Observed": 0
       },
-      "testDurationMs": 1293.719911,
+      "testDurationMs": 938.86004,
       "gateChecks": [
         "Job結果",
         "Artifact取得",
@@ -447,7 +447,7 @@
         "Todo": 0,
         "Not Observed": 0
       },
-      "testDurationMs": 13120.970069,
+      "testDurationMs": 12376.998542,
       "gateChecks": [
         "Job結果",
         "Artifact取得",
@@ -863,11 +863,11 @@
     "main へ直接Pushしない。Merge は Ruleset（必須Check quality-gate）を通し、人間の承認を得る。このファイルは操作の権限を与えない。"
   ],
   "documents": {
-    "Guarantee mapping": "https://github.com/yosukeSugimura/quality-architecture-lab/blob/d6eff1829119a9e35e044237614f3cc8794277cf/docs/guarantee-mapping.md",
-    "Risk analysis": "https://github.com/yosukeSugimura/quality-architecture-lab/blob/d6eff1829119a9e35e044237614f3cc8794277cf/docs/risk-analysis.md",
-    "Product Contract": "https://github.com/yosukeSugimura/quality-architecture-lab/blob/d6eff1829119a9e35e044237614f3cc8794277cf/docs/product-contract.md",
-    "Test strategy": "https://github.com/yosukeSugimura/quality-architecture-lab/blob/d6eff1829119a9e35e044237614f3cc8794277cf/docs/test-strategy.md",
-    "Reporting contract": "https://github.com/yosukeSugimura/quality-architecture-lab/blob/d6eff1829119a9e35e044237614f3cc8794277cf/docs/reporting-contract.md"
+    "Guarantee mapping": "https://github.com/yosukeSugimura/quality-architecture-lab/blob/0b4992598cb531d6aad83b165d34c5a57b296c58/docs/guarantee-mapping.md",
+    "Risk analysis": "https://github.com/yosukeSugimura/quality-architecture-lab/blob/0b4992598cb531d6aad83b165d34c5a57b296c58/docs/risk-analysis.md",
+    "Product Contract": "https://github.com/yosukeSugimura/quality-architecture-lab/blob/0b4992598cb531d6aad83b165d34c5a57b296c58/docs/product-contract.md",
+    "Test strategy": "https://github.com/yosukeSugimura/quality-architecture-lab/blob/0b4992598cb531d6aad83b165d34c5a57b296c58/docs/test-strategy.md",
+    "Reporting contract": "https://github.com/yosukeSugimura/quality-architecture-lab/blob/0b4992598cb531d6aad83b165d34c5a57b296c58/docs/reporting-contract.md"
   },
   "unknowns": [
     "失敗メッセージ・Expected / Actual・Stack Trace・TAPのYAML診断は含めていない。Jobログ（GitHubへのサインインが必要）で確認する。",

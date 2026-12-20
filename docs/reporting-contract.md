@@ -135,13 +135,13 @@ gate.json（Quality Gate の判定・正本）＋ Artifact ＋ レビュー済�
 | 出力 | GitHub Actions の Job Summary（Artifactを取得しなくても見える） | Report Artifact 内の `ai-context.json` |
 | 目的 | 状態を把握し、判断し、最初の調査を始める | Artifactを取得した後、仕様の参照先・どの責務で何が失敗したか・直した後に何を再実行するかを、自力でたどる |
 | 内容 | 判定、保証確認の目安（10マス）、Test Case と Static Check の実行結果、Evidence / Guarantee / Job、Scope別の実行結果と時間、最初に確認すること（失敗Case・観測できなかったCase・関係するRisk / Contract・調査開始地点）、折りたたみの詳細 | 実行識別、判定、件数、失敗（先頭に最初の問題）、観測された経過、Scope（再実行コマンド・実行条件）、未確認Case、運用上の前提、安全制約、設計資料、未取得の情報 |
-| 生成に失敗した場合 | Gate の summary.md を表示（Phase 5 の Fallback） | `ai-context.json` を書かない。Summary にも載せない。他の出力と Gate の判定は変わらない |
+| 生成・保存に失敗した場合 | Gate の summary.md を表示（Phase 5 の Fallback） | 生成と保存を分ける。`ai-context.json` は Summary より先に保存し、保存できた場合だけ Summary に載せる。生成または保存に失敗しても、JSON・Summary・Dashboard は書き、Gate の判定は変わらない |
 
 Artifact は日常の閲覧手段ではなく、詳細分析・機械処理・監査・再現性のために保持する。
 
 ### Test Case の実行結果と保証確認済み
 
-Overview の実行結果（Passed / Failed / Skipped / Cancelled / Todo / Not Observed）は、Test Runner の出力から観測した数（`totals.testCaseObserved`）。Static Check は別に数える（`totals.staticCheckObserved`）。親Suiteは含めない。Gateが検証していないScopeの観測も含むため、保証確認済み（`totals.verifiedItems`）とは別の数として並べる。保証確認の目安（🟩 保証確認済み・🟥 失敗を観測・⬜ 未確認の10マス）は保証確認済みの件数から作り、必ず件数と凡例を同じ行に書く。Phase 5.2 より前の Snapshot にはこの集計がないため、実行結果の表を出さない（推測で数えない）。
+Overview の実行結果（Passed / Failed / Skipped / Cancelled / Todo / Not Observed）は、Test Runner の出力から観測した数（`totals.testCaseObserved`）。Static Check は別に数える（`totals.staticCheckObserved`）。親Suiteは含めない。Gateが検証していないScopeの観測も含むため、保証確認済み（`totals.verifiedItems`）とは別の数として並べる。Static Check も、Gateが検証した成功だけに ✅ を付け、診断観測だけの成功は「Passed N / M（未検証）」と書く。保証確認の目安（🟩 保証確認済み・🟥 失敗を観測・⬜ 未確認の10マス）は保証確認済みの件数から作り、必ず件数と凡例を同じ行に書く。Phase 5.2 より前の Snapshot にはこの集計がないため、実行結果の表を出さない（推測で数えない）。
 
 ### AI Interface: `ai-context.json`（schema `quality-architecture-lab/ai-context` v1）
 
@@ -169,7 +169,7 @@ Trust / Safety:
 - Artifact 由来の文字列は信頼できない入力として扱う。値は制御文字（改行を含む）を除き、200文字で切り詰める。URL は GitHub の https URL だけ、Test File はリポジトリ内の安全な相対パス（`src/` `tests/` `verification/` `docs/`、`..` なし）だけを出す。
 - 失敗メッセージ・Expected / Actual・Stack Trace・TAP の YAML 診断は含めない（Phase 5 からの方針。取得範囲を広げる場合は、安全性と情報価値を確認して別に提案する）。
 - 旧Run・旧Attempt の観測は QualityReport の段階で除かれる（I07-05）。
-- 出力は 256KiB まで。超える場合は未確認Caseの一覧を省き、それでも超える場合は判定・件数・最初の問題・安全制約だけの最小形にする（`truncated` に明記）。それでも収まらない場合は生成しない。
+- 出力は 256KiB まで。超える場合は未確認Caseの一覧を省き、それでも超える場合は判定・件数・最初の問題・安全制約だけの最小形にする（`truncated` に明記）。最小形では一覧を5件に縮め、省略件数（`failedCasesOmitted` / `notObservedCasesOmitted`）を「元の総数 − 表示した件数」に更新し、落とした失敗の数を `failuresOmitted` に書く。それでも収まらない場合は生成しない。
 - AI による自動修正・自動Commit・自動Merge は対象外。このファイルは操作の権限を与えない。
 
 ## 集計Contract
