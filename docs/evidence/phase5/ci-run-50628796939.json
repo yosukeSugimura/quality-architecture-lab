@@ -1,0 +1,212 @@
+{
+ "schemaVersion": 1,
+ "milestone": "Phase 5.1 final head",
+ "pr": "#7",
+ "event": "pull_request",
+ "headSha": "5452709cf8d43b02fd32bd7c8efee498e8ef0113",
+ "identityMergeSha": "10761c3951880b87d2c52ba9cbc6d86c919f7108",
+ "runId": "50628796939",
+ "attempt": "1",
+ "runUrl": "https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50628796939",
+ "jobs": {
+  "static": {
+   "id": 156222648752,
+   "conclusion": "success"
+  },
+  "db-failure": {
+   "id": 156222748959,
+   "conclusion": "success"
+  },
+  "gate-unit": {
+   "id": 156222748996,
+   "conclusion": "success"
+  },
+  "http-port": {
+   "id": 156222749001,
+   "conclusion": "success"
+  },
+  "product-unit": {
+   "id": 156222749007,
+   "conclusion": "success"
+  },
+  "safety": {
+   "id": 156222749022,
+   "conclusion": "success"
+  },
+  "real-db": {
+   "id": 156222749037,
+   "conclusion": "success"
+  },
+  "report-integration": {
+   "id": 156222749069,
+   "conclusion": "success"
+  },
+  "gate-integration": {
+   "id": 156222749074,
+   "conclusion": "success"
+  },
+  "report-unit": {
+   "id": 156222749085,
+   "conclusion": "success"
+  },
+  "quality-gate": {
+   "id": 156222931817,
+   "conclusion": "success"
+  }
+ },
+ "qualityGateSteps": {
+  "Checkout reviewed source": "success",
+  "Setup Node": "success",
+  "Install locked dependencies": "success",
+  "Download scoped current-attempt evidence": "success",
+  "Evaluate required evidence": "success",
+  "Build quality report": "success",
+  "Publish bounded summary": "success",
+  "Retain gate decision": "success",
+  "Retain quality report": "success",
+  "Publish report location": "success",
+  "Enforce gate outcome": "success"
+ },
+ "artifacts": {
+  "evidence-report-integration-50628796939-1": {
+   "artifactId": 17367490740,
+   "bytes": 2819,
+   "zipSha256": "d270f7e3761b680654498e858802c831afe22a115d0a31c84fa435c580fa2342"
+  },
+  "evidence-static-50628796939-1": {
+   "artifactId": 17367425348,
+   "bytes": 2562,
+   "zipSha256": "ded370e51e2edb224d78795a22d57ed3726d2b278ee0eb2841b59e016598263b"
+  },
+  "gate-decision-50628796939-1": {
+   "artifactId": 17367406245,
+   "bytes": 469,
+   "zipSha256": "962eb76ed11d5fc1e914c77906ec17a2495e56c6d0796536259972d833e5d6d9"
+  },
+  "evidence-safety-50628796939-1": {
+   "artifactId": 17367346282,
+   "bytes": 4760,
+   "zipSha256": "ebcf0b713079446ae6b422f6704778d895c0d71019f4ee2e913316977b33455a"
+  },
+  "evidence-product-unit-50628796939-1": {
+   "artifactId": 17367271004,
+   "bytes": 3245,
+   "zipSha256": "d4b0fa7debafb7f38bd9a45c49a2b70d3bdc185637a1e5413fb07712a5f37de3"
+  },
+  "evidence-gate-unit-50628796939-1": {
+   "artifactId": 17367186286,
+   "bytes": 2705,
+   "zipSha256": "cdb243de750cc5a2ca72bd7de298bb516287785b59d61788612c8a235724a471"
+  },
+  "evidence-report-unit-50628796939-1": {
+   "artifactId": 17366869022,
+   "bytes": 3093,
+   "zipSha256": "7ee1c8a2009421965bdfe1e61c60780c343d17ccf2fd2b35b00871913d79accb"
+  },
+  "evidence-gate-integration-50628796939-1": {
+   "artifactId": 17366829366,
+   "bytes": 3069,
+   "zipSha256": "5b70d934b440b0d5386c8df3a7758d27b03707e6bb2748d47b48a35cf8d9ede7"
+  },
+  "evidence-http-port-50628796939-1": {
+   "artifactId": 17366759356,
+   "bytes": 3260,
+   "zipSha256": "d881680ffdae9ecaac6786cb2dd7f0b1842ae9d173f0b00b6ee2c88ab0548379"
+  },
+  "evidence-db-failure-50628796939-1": {
+   "artifactId": 17366743813,
+   "bytes": 3393,
+   "zipSha256": "5742b32682e73b932fb4494eb564791cbf79f57233b734eb73bceb05b4432e53"
+  },
+  "quality-report-50628796939-1": {
+   "artifactId": 17366714569,
+   "bytes": 39587,
+   "zipSha256": "d46283fa71457a5a4cf1c2122900f1a6bc520a76a998baf05709b2f5e76e99de"
+  },
+  "evidence-real-db-50628796939-1": {
+   "artifactId": 17366129866,
+   "bytes": 4425,
+   "zipSha256": "4b525ac7a26bc0d8cacb2b58b74f2752a0c20e4d1fdd65d09538927d291762c0"
+  }
+ },
+ "requiredPerScope": {
+  "static": {
+   "required": 1,
+   "verified": 1
+  },
+  "product-unit": {
+   "required": 24,
+   "verified": 24
+  },
+  "http-port": {
+   "required": 15,
+   "verified": 15
+  },
+  "real-db": {
+   "required": 42,
+   "verified": 42
+  },
+  "db-failure": {
+   "required": 2,
+   "verified": 2
+  },
+  "safety": {
+   "required": 11,
+   "verified": 11
+  },
+  "gate-unit": {
+   "required": 18,
+   "verified": 18
+  },
+  "gate-integration": {
+   "required": 28,
+   "verified": 28
+  },
+  "report-unit": {
+   "required": 18,
+   "verified": 18
+  },
+  "report-integration": {
+   "required": 11,
+   "verified": 11
+  }
+ },
+ "required": 170,
+ "verified": 170,
+ "reportArtifactNotice": "logged by 'Publish report location': link to /actions/runs/50628796939/artifacts/17366714569",
+ "independentVerification": [
+  "12 artifacts; every ZIP SHA-256 equals the GitHub artifact digest",
+  "identity = merge commit 10761c3 (parents main 34d9817 and PR head 5452709) for all 10 scopes; Node v22.24.0",
+  "manifests byte-equal to the tested commit; exits 0; TAP: all manifest names passed, no not ok / SKIP / TODO — 170 / 170 (report-unit 18, report-integration 11) by a separate Python script",
+  "quality-report.json PASS 170 / 170, per-scope verified equal to the independent count",
+  "local replay of ci.ts gate and report/cli.ts at the tested commit reproduced gate.json, gate summary.md, quality-report.json, summary.md and dashboard.html byte for byte"
+ ],
+ "merge": {
+  "mergedAt": "2026-12-20T13:31:51Z",
+  "mergeCommit": "c6d505d2335a63736c4e46963cb8af6efe96133c",
+  "pinnedHead": "5452709cf8d43b02fd32bd7c8efee498e8ef0113",
+  "parents": [
+   "34d9817379cc0405f71d7e045384aedb1ff2f2cf",
+   "5452709cf8d43b02fd32bd7c8efee498e8ef0113"
+  ],
+  "tree": "41232b9f984ec097519563c5136d4beaf624dbd0",
+  "treeEqualsTestedMergeCommit": true,
+  "ruleset": {
+   "id": 29805645,
+   "enforcement": "active",
+   "bypassActors": 0
+  }
+ },
+ "portfolio": {
+  "pr": "yosukeSugimura/portfolio#2",
+  "mergeCommit": "d9b506469836cf2aa7615cd7e0d1cd95b4d61d44",
+  "pagesBuild": "built",
+  "liveDashboardsByteIdenticalToRepository": true
+ },
+ "branchesDeleted": [
+  "phase5/quality-observability",
+  "phase5.1/github-actions-native-reporting",
+  "portfolio: quality-observability",
+  "portfolio: fix-dashboard-snapshot-metadata"
+ ]
+}

@@ -179,7 +179,7 @@ Phase 4 Dと同じ方法で、Mergeしない検証用PR [#6](https://github.com/
 
 # Phase 5.1 — GitHub Actions Native Reporting
 
-Status: 実装・検証済み（2026-12-20）。PR [#7](https://github.com/yosukeSugimura/quality-architecture-lab/pull/7)。Contractは [Reporting contract — Step Summary](reporting-contract.md#step-summaryphase-51)。
+Status: 完了（2026-12-20）。PR [#7](https://github.com/yosukeSugimura/quality-architecture-lab/pull/7) を検証済みhead `5452709` に固定して `c6d505d` としてMerge（[最終Evidence](#最終headとmerge)）。Contractは [Reporting contract — Step Summary](reporting-contract.md#step-summaryphase-51)。
 
 ## 目的
 
@@ -294,6 +294,21 @@ workflow の Fallback（Report生成に失敗したら Gate の summary.md を�
   - 400 / 60 バイトの予算では最小表示が予算以内で、判定が FAIL のまま（PASS にならない）であること
 - 実際の検証用PR（Run 50627111447）の Report で Minimal Summary を作り、GitHub の Markdown API で描画した。見出し3つ（判定・最初に確認すること・詳細レポート）で、`\` の見え残りは0。
 - Gate の判定、Report生成失敗時の Fallback、workflow、依存関係、権限は変えていない。
+
+## 最終HeadとMerge
+
+レビュー指摘への対応を含む最終Head `5452709` の Run [50628796939](https://github.com/yosukeSugimura/quality-architecture-lab/actions/runs/50628796939)（Attempt 1）で、次を確認した。上の「CI — Run 50627456891」は、レビュー指摘への対応より前のHead（`d0e10c5`）の記録。
+
+- 10の検証Jobと quality-gate がすべて success。quality-gate Jobの全step（Build quality report・Publish report location・Enforce gate outcome を含む）が success。
+- 12個の Artifact の digest が一致。Identity は merge commit `10761c3`（親は main `34d9817` と head `5452709`）。
+- 別のPythonスクリプトで、独立に数えて **170 / 170**（report-unit 18、report-integration 11）。quality-report.json と一致。
+- ローカル再実行で、Gate と Report の出力（gate.json・Gateの summary.md・quality-report.json・summary.md・dashboard.html）が byte単位で一致。
+
+PR #7 はオーナーの承認後、検証済みHeadに固定してMergeした（`c6d505d`、2026-12-20T13:31:51Z）。Merge後の main は、親（`34d9817`・`5452709`）とtree（`41232b9`）が、CIが検証した merge commit `10761c3` と一致する。Ruleset 29805645 は active、bypassなしのまま。
+
+ポートフォリオの Dashboard を直す PR（yosukeSugimura/portfolio#2）もオーナーの承認後にMergeした（`d9b5064`）。GitHub Pages のbuildは成功し、公開中の4ページが Repository のファイルと byte単位で一致することを確認した。Merge済みで、mainにないCommitが残っていない作業ブランチは、両Repositoryで削除した。
+
+記録: [evidence/phase5/ci-run-50628796939.json](evidence/phase5/ci-run-50628796939.json)
 
 ## 残る制約
 
